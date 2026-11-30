@@ -46,7 +46,7 @@ MAPS = [
             ("stew", 760, 410),       # prop_bush (760, 380) 앞
             ("sausage", 1060, 630),   # prop_bush (1060, 600) 앞
             ("apple", 240, 620),      # 원래 위치 — 땅 위에 그대로 둔 과일
-            ("cheese", 300, 500),     # prop_bush (300, 470) 앞
+            ("cheese", 520, 230),     # prop_bush (520, 200) 앞 — 중앙 위쪽
         ],
         "campers": [
             {"variant": 0, "path": [(420, 420), (860, 420)], "speed": 58, "wait": 1.3},
