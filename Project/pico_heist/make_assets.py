@@ -893,6 +893,102 @@ def order_hud(n):
     return im
 
 
+def order_view():
+    """1인칭 주문 화면 — 카운터 너머 사장님 얼굴과 피코의 손."""
+    ss = 2
+    im = Image.new("RGBA", (W * ss, H * ss), (14, 12, 16, 255))
+    d = ImageDraw.Draw(im)
+
+    def B(x0, y0, x1, y1):
+        return [int(v * ss) for v in (x0, y0, x1, y1)]
+
+    def P(pts):
+        return [(int(x * ss), int(y * ss)) for x, y in pts]
+
+    # 트럭 안쪽 벽과 천막
+    d.rectangle(B(0, 0, W, H), fill=(28, 24, 26, 255))
+    d.rectangle(B(0, 0, W, 76), fill=(44, 34, 30, 255))
+    d.rectangle(B(0, 68, W, 86), fill=(104, 66, 38, 255))
+    for i, x in enumerate(range(0, W, 160)):
+        d.polygon(P([(x, 0), (x + 80, 0), (x + 54, 68), (x - 26, 68)]),
+                  fill=(172, 104, 48, 255) if i % 2 == 0
+                  else (226, 202, 168, 255))
+
+    # 서빙 창과 따뜻한 조명
+    d.rounded_rectangle(B(170, 92, 1110, 500), 22 * ss,
+                        fill=(16, 12, 14, 255), outline=(132, 90, 48, 255),
+                        width=7 * ss)
+    d.rounded_rectangle(B(200, 112, 1080, 474), 16 * ss, fill=(72, 50, 42, 255))
+    im.alpha_composite(radial(W * ss, H * ss, (255, 198, 116), 82, 0,
+                              0.5, 0.40, 1.5))
+    for x in range(230, 1051, 100):
+        d.line(B(x, 86, x, 104), fill=(92, 70, 50, 255), width=2 * ss)
+        d.ellipse(B(x - 10, 100, x + 10, 120), fill=(255, 224, 154, 255))
+
+    # 사장님 — 앞치마, 얼굴, 하얀 조리사 모자
+    d.polygon(P([(470, 474), (520, 332), (760, 332), (810, 474)]),
+              fill=(198, 146, 74, 255))
+    d.polygon(P([(556, 474), (582, 350), (698, 350), (724, 474)]),
+              fill=(234, 226, 206, 255))
+    d.rectangle(B(612, 300, 668, 358), fill=(212, 158, 118, 255))
+    d.ellipse(B(508, 246, 542, 292), fill=(220, 166, 126, 255))
+    d.ellipse(B(738, 246, 772, 292), fill=(220, 166, 126, 255))
+    d.ellipse(B(520, 166, 760, 382), fill=(232, 180, 138, 255))
+    d.rounded_rectangle(B(548, 128, 732, 208), 16 * ss,
+                        fill=(250, 246, 234, 255))
+    d.ellipse(B(536, 96, 744, 188), fill=(252, 250, 242, 255))
+    d.ellipse(B(570, 76, 704, 150), fill=(252, 250, 242, 255))
+    d.rectangle(B(548, 186, 732, 206), fill=(214, 208, 196, 255))
+    d.arc(B(576, 214, 620, 246), 200, 340, fill=(88, 54, 40, 255), width=5 * ss)
+    d.arc(B(660, 214, 704, 246), 200, 340, fill=(88, 54, 40, 255), width=5 * ss)
+    d.ellipse(B(588, 238, 608, 258), fill=(28, 34, 28, 255))
+    d.ellipse(B(672, 238, 692, 258), fill=(28, 34, 28, 255))
+    d.ellipse(B(594, 240, 600, 246), fill=(252, 248, 238, 255))
+    d.ellipse(B(678, 240, 684, 246), fill=(252, 248, 238, 255))
+    d.ellipse(B(630, 258, 650, 288), fill=(214, 158, 118, 255))
+    d.ellipse(B(598, 292, 642, 312), fill=(92, 58, 42, 255))
+    d.ellipse(B(638, 292, 682, 312), fill=(92, 58, 42, 255))
+    d.arc(B(604, 300, 676, 340), 18, 162, fill=(124, 64, 48, 255), width=5 * ss)
+
+    # 왼쪽 메뉴 보드와 오른쪽 김 나는 냄비
+    d.rounded_rectangle(B(224, 212, 388, 348), 8 * ss,
+                        fill=(34, 44, 38, 255), outline=(140, 96, 52, 255),
+                        width=5 * ss)
+    text(d, (306 * ss, 226 * ss), "오늘의 메뉴", 18 * ss, CREAM + (255,),
+         anchor="ma", stroke=1)
+    text(d, (306 * ss, 262 * ss), "CHOWDER", 26 * ss, AMBER + (255,),
+         anchor="ma", stroke=1)
+    text(d, (306 * ss, 304 * ss), "수프  ·  2.5초", 14 * ss, MUTED + (255,),
+         anchor="ma")
+    d.ellipse(B(872, 388, 1016, 420), fill=(46, 42, 46, 255))
+    d.rounded_rectangle(B(880, 404, 1008, 470), 10 * ss, fill=(78, 66, 62, 255))
+    d.ellipse(B(880, 396, 1008, 424), fill=(214, 132, 64, 255))
+    for x, y in ((910, 360), (952, 344), (990, 366)):
+        d.ellipse(B(x - 13, y - 26, x + 13, y), fill=(236, 238, 226, 48))
+
+    # 카운터와 주문을 쥔 피코의 손 (1인칭 전경)
+    d.rectangle(B(0, 470, W, 720), fill=(92, 62, 44, 255))
+    d.rectangle(B(0, 470, W, 506), fill=(140, 98, 64, 255))
+    d.line(B(0, 506, W, 506), fill=(48, 32, 24, 255), width=4 * ss)
+    for hx in (272, 1008):
+        d.rounded_rectangle(B(hx - 70, 636, hx + 70, 720), 20 * ss,
+                            fill=(206, 106, 48, 255))
+        d.rounded_rectangle(B(hx - 58, 578, hx + 58, 662), 24 * ss,
+                            fill=(248, 226, 182, 255),
+                            outline=(178, 126, 84, 255), width=4 * ss)
+        for dx in (-32, -12, 8, 28):
+            d.rounded_rectangle(B(hx + dx - 9, 592, hx + dx + 9, 648), 9 * ss,
+                                fill=(254, 238, 204, 255))
+
+    grain(im, (255, 214, 140), 260, size=(1, 3), alpha=(8, 28), ss=ss)
+    vignette(im, (10, 6, 10), 150)
+    text(d, (40 * ss, 22 * ss), "심야 푸드트럭  ·  카운터 주문", 18 * ss,
+         CREAM + (255,), stroke=2)
+    text(d, ((W - 40) * ss, 24 * ss), "영문 글자 키로 주문  ·  ESC 종료",
+         16 * ss, CREAM + (230,), anchor="ra", stroke=1)
+    return im.resize((W, H), Image.LANCZOS)
+
+
 def sign_post(label, w=300, accent=AMBER):
     """물가 끝 안내 표지 — 나무 기둥 + 판자 + 아래쪽 화살표."""
     im = Image.new("RGBA", (w, 88), (0, 0, 0, 0))
@@ -1014,7 +1110,8 @@ def build_all():
     save(sign_post("부두로 이동"), "sign_to_spot.png")
     save(pier(), "prop_pier.png")
 
-    # 심야 푸드트럭 — 7글자 주문 게이지와 실패/성공 알림
+    # 심야 푸드트럭 — 1인칭 주문 화면, 7글자 게이지, 실패/성공 알림
+    order_view().convert("RGB").save(os.path.join(OUT, "order_view.png"))
     for n in range(len("CHOWDER") + 1):
         save(order_hud(n), f"hud_order_{n}.png")
     save(toast("주문 성공!"), "hud_toast_order_ok.png")

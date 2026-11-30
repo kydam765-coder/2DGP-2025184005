@@ -702,12 +702,14 @@ class Game:
         return True
 
     def update_order(self, dt, typed):
-        """제한 시간 안에 MENU_WORD를 오타 없이 입력하는지 검사한다."""
+        """제한 시간 안에 MENU_WORD를 오타 없이 입력하는지 검사한다.
+
+        주문 화면은 1인칭 시점이라 순찰 시야·발소리·추격 감지가 전혀 없다.
+        게이지 변화는 오타/시간초과/새치기 벌칙에서만 발생한다.
+        """
         self.update_campers(dt)
         for c in self.campers:
             c.heard = False
-        if self.chaser is None:
-            self.update_gauge(dt)
         if self.state != "playing" or self.chaser is not None:
             self.order_active = False
             return
@@ -1236,8 +1238,8 @@ class Game:
             return
         rise = 0.0
         for c in self.campers:
-            if c.cook or (self.order_active and c.customer):
-                # 조리사는 주문 실패/새치기 때만, 줄 선 손님은 주문 중에는 반응하지 않는다.
+            if c.cook:
+                # 조리사는 주문 실패/새치기 때만 반응한다 — 평상시 시선은 게이지에 안 넣는다.
                 continue
             d = c.dist_to(self.player)
             if c.sleeping:
@@ -1325,6 +1327,9 @@ class Game:
     # ---------------------------------------------------------- render
     def render(self):
         clear_canvas()
+        if self.order_active:
+            self.draw_order_view()
+            return
         self.img(self.scene["bg"]).draw_to_origin(0, 0)
         cone_name = self.scene.get("cone")
 
@@ -1455,6 +1460,25 @@ class Game:
 
         # 가운데 고정 낚시 바늘
         draw_rectangle(638, 526, 642, 560, 250, 246, 236, filled=True)
+
+    def draw_order_view(self):
+        """1인칭 주문 화면 — 카운터 너머 사장님 얼굴을 보며 주문한다.
+
+        월드/시야콘/감지 게이지는 그리지 않는다. 주문 패널과 토스트만 띄운다.
+        """
+        self.img("order_view.png").draw_to_origin(0, 0)
+        self.draw_order_hud()
+        if self.toast_timer > 0:
+            t = self.toast_timer / 1.1
+            names = {"bad": "hud_toast_bad.png", "boat": "hud_toast_boat.png",
+                     "fish_miss": "hud_toast_miss.png", "big": "hud_toast_big.png",
+                     "spot": "hud_toast_spot.png", "exit": "hud_toast_exit.png",
+                     "order_ok": "hud_toast_order_ok.png",
+                     "typo": "hud_toast_typo.png",
+                     "timeout": "hud_toast_timeout.png",
+                     "cut": "hud_toast_cut.png"}
+            name = names.get(self.toast_kind, "hud_toast.png")
+            self.img(name).draw(W / 2, 414 + (1 - t) * 14, 180, 52)
 
     def draw_order_hud(self):
         """푸드트럭 주문 중 남은 시간과 입력한 글자를 보여준다."""
