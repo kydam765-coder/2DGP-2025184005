@@ -58,8 +58,15 @@ FISH_COOLDOWN = 0.65    # 한 번 낚은 뒤 다시 시도할 수 있는 시간
 FISH_ANIM = 1.2         # 물고기가 떠오르는 연출 시간
 FISH_NOISE = 26.0       # 낚시 성공 시 발소리 대신 퍼지는 소음
 
-# ---- 3번 맵 심야 푸드트럭 주문 (글자 테스트)
-MENU_WORD = "CHOWDER"       # 7글자 — SOUP보다 훨씬 어렵다
+# ---- 3번 맵 심야 푸드트럭 주문 (메뉴 선택 → 카운트 → 글자 테스트)
+# 쉬운 단어는 빼고, 영어 메뉴 이름 아래에 한글 뜻을 함께 보여준다.
+MENU_ITEMS = (
+    {"word": "CHOWDER", "meaning": "조개 수프"},
+    {"word": "GAZPACHO", "meaning": "스페인 차가운 수프"},
+    {"word": "BISQUE", "meaning": "비스크 수프"},
+)
+MENU_WORD = MENU_ITEMS[0]["word"]   # 기본 선택 메뉴 (이전 세이브 호환용)
+ORDER_COUNTDOWN = 3.0       # 메뉴 확정 후 글자 입력 전 카운트
 ORDER_TIME = 2.5            # 오타 없이 입력해야 하는 제한 시간
 ORDER_FAIL_GAUGE = 50.0     # 오타/시간 초과 시 감지 게이지 상승
 ORDER_CUT_GAUGE = 30.0      # 새치기(사이드 규칙) 시 추가 상승
@@ -525,6 +532,9 @@ class Game:
         self.tent = None
         # 심야 푸드트럭 주문 상태 — 트럭 안으로 들어가지 않는다.
         self.order_active = False
+        self.order_stage = "idle"      # idle / menu / countdown / typing
+        self.order_menu_index = 0
+        self.order_countdown = 0.0
         self.order_typed = ""
         self.order_time = 0.0
         self.order_cd = 0.0
@@ -669,12 +679,18 @@ class Game:
         x0, y0, x1, y1 = t["counter"]
         cx, cy = (x0 + x1) / 2.0, (y0 + y1) / 2.0
         radius = t.get("customer_radius", 110.0)
-        return any(not c.cook and not c.sleeping
+        # 카운터에 줄 선 손님(customer)이 있을 때만 새치기다.
+        # 단순히 근처를 지나가는 순찰 캠퍼는 새치기가 아니다.
+        return any(c.customer and not c.sleeping
                    and math.hypot(c.x - cx, c.y - cy) <= radius
                    for c in self.campers)
 
+    def menu_word(self):
+        """지금 메뉴판에서 고른 영어 단어."""
+        return MENU_ITEMS[self.order_menu_index]["word"]
+
     def start_order(self):
-        """카운터 앞에서 E — 트럭에 들어가지 않고 메뉴 글자를 받아 쓴다."""
+        """카운터 앞에서 E — 트럭에 들어가지 않고 1인칭 메뉴판을 연다."""
         t = self.map.get("truck")
         idx = self.truck_food_index()
         if (t is None or idx is None or idx in self.collected
@@ -682,13 +698,29 @@ class Game:
                 or not self.at_truck_counter()):
             return False
         self.order_active = True
+        self.order_stage = "menu"
+        self.order_menu_index = 0
+        self.order_countdown = ORDER_COUNTDOWN
         self.order_typed = ""
-        self.order_time = ORDER_TIME
+        self.order_time = 0.0
         self.order_cut = False
         self.player.sitting = False
         self.hidden = False
         self.noise = 0.0
         self.step_acc = 0.0
+        return True
+
+    def move_menu(self, direction):
+        """메뉴판에서 A/D·좌우 방향키로 메뉴를 고른다."""
+        if not self.order_active or self.order_stage != "menu":
+            return False
+        self.order_menu_index = (self.order_menu_index + direction) % len(MENU_ITEMS)
+        return True
+
+    def confirm_menu(self):
+        """메뉴판에서 E — 주문하기 버튼을 누르면 3초 카운트가 시작된다."""
+        if not self.order_active or self.order_stage != "menu":
+            return False
         if self.customer_at_counter():
             # 새치기: 조리사가 힐끗 보고 감지 게이지가 오른다. 그래도 주문은 가능.
             self.order_cut = True
@@ -697,12 +729,39 @@ class Game:
             self.toast_timer = 1.1
             if self.gauge >= 100.0:
                 self.start_chase()
-                self.order_active = False
+                self._close_order()
                 return False
+        self.order_stage = "countdown"
+        self.order_countdown = ORDER_COUNTDOWN
+        self.order_typed = ""
         return True
 
+    def _close_order(self):
+        self.order_active = False
+        self.order_stage = "idle"
+        self.order_countdown = 0.0
+        self.order_typed = ""
+        self.order_time = 0.0
+
+    def begin_typing(self):
+        """카운트가 끝나면 고른 메뉴의 글자 입력을 띄운다."""
+        self.order_stage = "typing"
+        self.order_typed = ""
+        self.order_time = ORDER_TIME
+
+    def update_countdown(self, dt):
+        self.update_campers(dt)
+        for c in self.campers:
+            c.heard = False
+        if self.state != "playing" or self.chaser is not None:
+            self._close_order()
+            return
+        self.order_countdown = max(0.0, self.order_countdown - dt)
+        if self.order_countdown <= 0.0:
+            self.begin_typing()
+
     def update_order(self, dt, typed):
-        """제한 시간 안에 MENU_WORD를 오타 없이 입력하는지 검사한다.
+        """제한 시간 안에 고른 메뉴 단어를 오타 없이 입력하는지 검사한다.
 
         주문 화면은 1인칭 시점이라 순찰 시야·발소리·추격 감지가 전혀 없다.
         게이지 변화는 오타/시간초과/새치기 벌칙에서만 발생한다.
@@ -711,16 +770,17 @@ class Game:
         for c in self.campers:
             c.heard = False
         if self.state != "playing" or self.chaser is not None:
-            self.order_active = False
+            self._close_order()
             return
         self.order_time = max(0.0, self.order_time - dt)
+        word = self.menu_word()
 
         for ch in typed:
             ch = ch.upper()
-            expected = MENU_WORD[len(self.order_typed)]
+            expected = word[len(self.order_typed)]
             if ch == expected:
                 self.order_typed += ch
-                if len(self.order_typed) == len(MENU_WORD):
+                if len(self.order_typed) == len(word):
                     self.finish_order()
                     return
             else:
@@ -731,9 +791,7 @@ class Game:
             self.fail_order("timeout")
 
     def fail_order(self, reason):
-        self.order_active = False
-        self.order_typed = ""
-        self.order_time = 0.0
+        self._close_order()
         self.order_cd = ORDER_COOLDOWN
         self.gauge = min(100.0, self.gauge + ORDER_FAIL_GAUGE)
         self.toast_kind = "typo" if reason == "typo" else "timeout"
@@ -742,9 +800,7 @@ class Game:
             self.start_chase()
 
     def finish_order(self):
-        self.order_active = False
-        self.order_typed = ""
-        self.order_time = 0.0
+        self._close_order()
         self.prompt_truck = False
         idx = self.truck_food_index()
         self.collected.add(idx)
@@ -1024,7 +1080,8 @@ class Game:
             c.update(dt)
 
     # ---------------------------------------------------------- update
-    def update(self, dt, hold=frozenset(), press=frozenset(), typed=""):
+    def update(self, dt, hold=frozenset(), press=frozenset(), typed="",
+               menu_move=0):
         self.time += dt
         if "restart" in press:
             self.reset()
@@ -1050,13 +1107,21 @@ class Game:
             self.door_lock = max(0.0, self.door_lock - dt)
         self.order_cd = max(0.0, self.order_cd - dt)
 
-        # 심야 푸드트럭 주문 중에는 이동을 멈추고 글자 입력만 처리한다.
+        # 심야 푸드트럭 주문 중에는 이동을 멈추고 메뉴 선택·카운트·글자 입력을 한다.
         if self.order_active:
             self.prompt_truck = False
             self.prompt_food = None
             self.prompt_door = False
             self.prompt_exit = False
-            self.update_order(dt, typed)
+            if self.order_stage == "menu":
+                if menu_move:
+                    self.move_menu(menu_move)
+                if "collect" in press:
+                    self.confirm_menu()
+            elif self.order_stage == "countdown":
+                self.update_countdown(dt)
+            else:
+                self.update_order(dt, typed)
             return
 
         # 카운터 앞에서 E — 주문 모드 시작 (트럭 안으로 들어가지 않는다).
@@ -1462,12 +1527,17 @@ class Game:
         draw_rectangle(638, 526, 642, 560, 250, 246, 236, filled=True)
 
     def draw_order_view(self):
-        """1인칭 주문 화면 — 카운터 너머 사장님 얼굴을 보며 주문한다.
-
-        월드/시야콘/감지 게이지는 그리지 않는다. 주문 패널과 토스트만 띄운다.
-        """
+        """1인칭 주문 화면 — 메뉴판 → 주문하기 버튼 → 3초 카운트 → 글자 입력."""
         self.img("order_view.png").draw_to_origin(0, 0)
-        self.draw_order_hud()
+        # 사장님 왼쪽 메뉴판 — 영어 단어와 한글 뜻이 함께 그려져 있다.
+        self.img("menu_board_%s.png" % self.menu_word().lower()).draw_to_origin(224, 212)
+        if self.order_stage == "menu":
+            self.img("order_button.png").draw(W / 2, 430, 280, 70)
+        elif self.order_stage == "countdown":
+            n = max(1, int(math.ceil(self.order_countdown)))
+            self.img("order_count_%d.png" % n).draw(W / 2, 430, 220, 130)
+        elif self.order_stage == "typing":
+            self.draw_order_hud()
         if self.toast_timer > 0:
             t = self.toast_timer / 1.1
             names = {"bad": "hud_toast_bad.png", "boat": "hud_toast_boat.png",
@@ -1478,13 +1548,14 @@ class Game:
                      "timeout": "hud_toast_timeout.png",
                      "cut": "hud_toast_cut.png"}
             name = names.get(self.toast_kind, "hud_toast.png")
-            self.img(name).draw(W / 2, 414 + (1 - t) * 14, 180, 52)
+            self.img(name).draw(W / 2, 130 + (1 - t) * 14, 180, 52)
 
     def draw_order_hud(self):
-        """푸드트럭 주문 중 남은 시간과 입력한 글자를 보여준다."""
-        if not self.order_active:
+        """글자 입력 단계에서만 남은 시간과 입력한 글자를 보여준다."""
+        if not self.order_active or self.order_stage != "typing":
             return
-        self.img("hud_order_%d.png" % len(self.order_typed)).draw_to_origin(370, 496)
+        word = self.menu_word()
+        self.img("hud_order_%s_%d.png" % (word.lower(), len(self.order_typed))).draw_to_origin(370, 496)
         frac = max(0.0, min(1.0, self.order_time / ORDER_TIME))
         if frac > 0.002:
             if frac < 0.35:

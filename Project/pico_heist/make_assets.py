@@ -875,9 +875,8 @@ def fish_gauge_bg():
     return im
 
 
-def order_hud(n):
-    """심야 푸드트럭 주문 패널 — 입력한 글자만 호박색으로 바뀐다."""
-    word = "CHOWDER"
+def order_hud(word, n):
+    """심야 푸드트럭 주문 패널 — 고른 메뉴의 입력 글자만 호박색으로 바뀐다."""
     im = Image.new("RGBA", (540, 120), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     d.rounded_rectangle([1, 1, 538, 118], 10, fill=(8, 18, 16, 235),
@@ -890,6 +889,52 @@ def order_hud(n):
     text(d, (16, 74), f"{n}/{len(word)}  ·  2.5초 제한", 13, CREAM + (255,))
     d.rounded_rectangle([20, 86, 520, 102], 6, fill=(4, 10, 8, 240),
                         outline=AMBER + (120,), width=1)
+    return im
+
+
+ORDER_MENU = (
+    ("CHOWDER", "조개 수프"),
+    ("GAZPACHO", "스페인 차가운 수프"),
+    ("BISQUE", "비스크 수프"),
+)
+
+
+def menu_board(word, meaning, index):
+    """1인칭 화면 왼쪽 메뉴판 — 영어 단어 아래에 한글 뜻을 적는다."""
+    im = Image.new("RGBA", (164, 136), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle([2, 2, 161, 133], 8, fill=(34, 44, 38, 255),
+                        outline=AMBER + (255,), width=3)
+    text(d, (82, 9), f"오늘의 메뉴 {index}/{len(ORDER_MENU)}", 12,
+         CREAM + (255,), anchor="ma")
+    size = 22 if len(word) <= 7 else 19
+    text(d, (82, 36), word, size, AMBER + (255,), anchor="ma", stroke=1)
+    d.line([18, 70, 146, 70], fill=AMBER + (120,), width=1)
+    text(d, (82, 84), meaning, 13, CREAM + (255,), anchor="ma")
+    text(d, (82, 112), "A/D 로 선택", 11, MUTED + (255,), anchor="ma")
+    return im
+
+
+def order_button():
+    """먼저 화면에 뜨는 주문하기 버튼 — E로 누른다."""
+    im = Image.new("RGBA", (280, 70), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle([3, 3, 276, 66], 12, fill=AMBER + (245,),
+                        outline=(255, 226, 164, 255), width=3)
+    text(d, (140, 14), "주문하기", 26, (26, 36, 26, 255), anchor="ma")
+    text(d, (140, 48), "E", 15, (26, 36, 26, 255), anchor="ma")
+    return im
+
+
+def order_count(n):
+    """메뉴 확정 후 3→2→1 카운트."""
+    im = Image.new("RGBA", (220, 130), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle([2, 2, 217, 127], 14, fill=(8, 18, 16, 230),
+                        outline=AMBER + (235,), width=3)
+    text(d, (110, 8), "메뉴 확정!", 14, CREAM + (255,), anchor="ma")
+    text(d, (110, 26), str(n), 64, AMBER + (255,), anchor="ma", stroke=2)
+    text(d, (110, 106), "글자 입력 준비", 13, CREAM + (255,), anchor="ma")
     return im
 
 
@@ -950,16 +995,10 @@ def order_view():
     d.ellipse(B(638, 292, 682, 312), fill=(92, 58, 42, 255))
     d.arc(B(604, 300, 676, 340), 18, 162, fill=(124, 64, 48, 255), width=5 * ss)
 
-    # 왼쪽 메뉴 보드와 오른쪽 김 나는 냄비
+    # 왼쪽 메뉴 보드 — 실제 메뉴 글자는 menu_board_*.png 로 갈아 끼운다.
     d.rounded_rectangle(B(224, 212, 388, 348), 8 * ss,
                         fill=(34, 44, 38, 255), outline=(140, 96, 52, 255),
                         width=5 * ss)
-    text(d, (306 * ss, 226 * ss), "오늘의 메뉴", 18 * ss, CREAM + (255,),
-         anchor="ma", stroke=1)
-    text(d, (306 * ss, 262 * ss), "CHOWDER", 26 * ss, AMBER + (255,),
-         anchor="ma", stroke=1)
-    text(d, (306 * ss, 304 * ss), "수프  ·  2.5초", 14 * ss, MUTED + (255,),
-         anchor="ma")
     d.ellipse(B(872, 388, 1016, 420), fill=(46, 42, 46, 255))
     d.rounded_rectangle(B(880, 404, 1008, 470), 10 * ss, fill=(78, 66, 62, 255))
     d.ellipse(B(880, 396, 1008, 424), fill=(214, 132, 64, 255))
@@ -984,8 +1023,9 @@ def order_view():
     vignette(im, (10, 6, 10), 150)
     text(d, (40 * ss, 22 * ss), "심야 푸드트럭  ·  카운터 주문", 18 * ss,
          CREAM + (255,), stroke=2)
-    text(d, ((W - 40) * ss, 24 * ss), "영문 글자 키로 주문  ·  ESC 종료",
-         16 * ss, CREAM + (230,), anchor="ra", stroke=1)
+    text(d, ((W - 40) * ss, 24 * ss),
+         "A/D 메뉴 선택  ·  E 주문하기  ·  3초 후 글자 입력  ·  ESC 종료",
+         15 * ss, CREAM + (230,), anchor="ra", stroke=1)
     return im.resize((W, H), Image.LANCZOS)
 
 
@@ -1110,10 +1150,15 @@ def build_all():
     save(sign_post("부두로 이동"), "sign_to_spot.png")
     save(pier(), "prop_pier.png")
 
-    # 심야 푸드트럭 — 1인칭 주문 화면, 7글자 게이지, 실패/성공 알림
+    # 심야 푸드트럭 — 1인칭 주문 화면, 메뉴판, 버튼, 카운트, 실패/성공 알림
     order_view().convert("RGB").save(os.path.join(OUT, "order_view.png"))
-    for n in range(len("CHOWDER") + 1):
-        save(order_hud(n), f"hud_order_{n}.png")
+    for i, (word, meaning) in enumerate(ORDER_MENU, 1):
+        save(menu_board(word, meaning, i), f"menu_board_{word.lower()}.png")
+        for n in range(len(word) + 1):
+            save(order_hud(word, n), f"hud_order_{word.lower()}_{n}.png")
+    save(order_button(), "order_button.png")
+    for n in (1, 2, 3):
+        save(order_count(n), f"order_count_{n}.png")
     save(toast("주문 성공!"), "hud_toast_order_ok.png")
     save(toast("오타 들킴!"), "hud_toast_typo.png")
     save(toast("시간 초과!"), "hud_toast_timeout.png")
