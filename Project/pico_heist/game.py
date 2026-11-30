@@ -58,12 +58,20 @@ FISH_COOLDOWN = 0.65    # 한 번 낚은 뒤 다시 시도할 수 있는 시간
 FISH_ANIM = 1.2         # 물고기가 떠오르는 연출 시간
 FISH_NOISE = 26.0       # 낚시 성공 시 발소리 대신 퍼지는 소음
 
+# ---- 3번 맵 심야 푸드트럭 주문 (글자 테스트)
+MENU_WORD = "CHOWDER"       # 7글자 — SOUP보다 훨씬 어렵다
+ORDER_TIME = 2.5            # 오타 없이 입력해야 하는 제한 시간
+ORDER_FAIL_GAUGE = 50.0     # 오타/시간 초과 시 감지 게이지 상승
+ORDER_CUT_GAUGE = 30.0      # 새치기(사이드 규칙) 시 추가 상승
+ORDER_COOLDOWN = 0.8        # 실패 후 다시 주문할 수 있는 시간
+ORDER_NOISE = 6.0           # 주문 성공 시 퍼지는 작은 소음
+
 # ---- 썩은 음식
 GOOD_OUTDOOR = 2        # 1·2번 맵의 야외 정상 음식 수
 GOOD_OUTDOOR_BY_MAP = (2, 2, 1)
 #       1번 맵: 야외 4개 중 2개 썩음 + 텐트 음식 1개(정상·필수) = 정상 3개
 #       2번 맵: 야외 4개(생선 제외) 중 2개 썩음 + 낚시 생선 1개 = 정상 3개
-#       3번 맵: 야외 4개 중 3개 썩음 + 조리 부스 수프 1개 = 정상 2개
+#       3번 맵: 야외 4개 중 3개 썩음 + 푸드트럭 주문 수프 1개 = 정상 2개
 
 # ---- 추격
 CHASE_SPEED = 240.0     # 달리기(320)보다 느리다 → 달리면 따돌릴 수 있다
@@ -83,8 +91,8 @@ def _food_layout():
         kinds = [k for (k, _, _) in m["foods"]]
         if m.get("tent"):
             kinds.append(m["tent"]["food"][0])
-        if m.get("backstage"):
-            kinds.append(m["backstage"]["food"][0])
+        if m.get("truck"):
+            kinds.append(m["truck"]["food"][0])
         order.extend(kinds)
         n += len(kinds)
     return order, base
@@ -99,7 +107,9 @@ REAL_INDICES = tuple(FOOD_BASES[i + 1] - 1 for i in range(len(MAPS)))
 REAL_SET = frozenset(REAL_INDICES)
 
 LAKE_MAP = 1                    # 호숫가 — 텐트 대신 낚싯배가 있는 맵
+TRUCK_MAP = 2                   # 야간 축제 — 조리 부스 없이 푸드트럭 주문
 FISH_INDEX = REAL_INDICES[LAKE_MAP]   # 생선 = 호수에서 낚시로만 얻는 진짜 음식
+SOUP_INDEX = REAL_INDICES[TRUCK_MAP]  # 수프 = 카운터에서 글자로 주문해야 얻는 진짜 음식
 
 HUD_SLOTS = len(FOOD_ORDER)     # 상단 음식 칸 수 (15칸 유지)
 
@@ -267,7 +277,8 @@ class Camper:
         self.variant = data.get("variant", 0)
         self.sit = data.get("sit", False)
         self.angler = data.get("angler", False)   # 호숫가에 앉아 낚시하는 사람
-        self.cook = data.get("cook", False)       # 조리 부스에서 냄비를 젓는 사람
+        self.cook = data.get("cook", False)       # 푸드트럭에서 냄비를 젓는 사람
+        self.customer = data.get("customer", False)  # 카운터에 줄 선 손님 (새치기 판정용)
         self.scan = data.get("scan", 0.55)
         self.alarm = 0.0
         self.t = 0.0
@@ -491,7 +502,7 @@ class Game:
 
         1번 맵: 야외 4개 중 2개 정상 + 텐트 마시멜로(진짜 음식).
         2번 맵: 야외 4개(생선 제외) 중 2개 정상 + 낚시 생선(진짜 음식).
-        3번 맵: 야외 4개 중 1개 정상 + 조리 부스 수프(진짜 음식).
+        3번 맵: 야외 4개 중 1개 정상 + 푸드트럭 주문 수프(진짜 음식).
         서브 맵의 진짜 음식은 절대 썩히지 않는다.
         """
         rng = random.Random(self.seed)
@@ -512,8 +523,13 @@ class Game:
         self.scene = d
         self.in_tent = False
         self.tent = None
-        self.in_backstage = False
-        self.backstage = None
+        # 심야 푸드트럭 주문 상태 — 트럭 안으로 들어가지 않는다.
+        self.order_active = False
+        self.order_typed = ""
+        self.order_time = 0.0
+        self.order_cd = 0.0
+        self.order_cut = False
+        self.prompt_truck = False
         self.props = [Prop(n, x, y, s) for (n, x, y, s) in d["props"]]
         self.solids = [p.solid for p in self.props if p.solid]
         self.covers = [p.cover for p in self.props if p.cover]
@@ -521,9 +537,13 @@ class Game:
         self.no_go = [tuple(r) for r in d["no_go"]]
         self.foods = [Food(k, x, y, FOOD_BASE[i] + j)
                       for j, (k, x, y) in enumerate(d["foods"])]
+        # 수프도 전역 음식 목록(15칸)에 포함돼야 하지만, 주문 전에는 보이지 않는다.
+        if d.get("truck"):
+            k, fx, fy = d["truck"]["food"]
+            self.foods.append(Food(k, fx, fy, FOOD_BASE[i] + len(d["foods"])))
         self.campers = [Camper(c) for c in d["campers"]]
         self.player = Player(*d["player"])
-        self.door = d.get("tent_door") or d.get("backstage_door")
+        self.door = d.get("tent_door")   # 푸드트럭은 문이 아니라 카운터 주문이다
         self.gauge = 0.0
         self.prompt_food = None
         self.prompt_door = False
@@ -625,66 +645,125 @@ class Game:
         if self.map_complete():
             self._finish_map()      # 자동 전환 대신 출구를 연다
 
-    # ---------------------------------------------------------- 조리 부스 출입
-    def backstage_food_index(self, i=None):
+    # ---------------------------------------------------------- 심야 푸드트럭 주문
+    def truck_food_index(self, i=None):
+        """수프의 전역 인덱스 — 15칸 HUD의 마지막 칸."""
         if i is None:
-            # self.map 은 항상 MAPS 의 원소다. 도구에서 load_map() 만 호출해도
-            # map_index 가 안 바뀔 수 있으므로 현재 맵에서 인덱스를 찾는다.
             i = next((k for k, m in enumerate(MAPS) if m is self.map),
                      self.map_index)
-        b = MAPS[i].get("backstage")
-        if not b:
+        if not MAPS[i].get("truck"):
             return None
         return FOOD_BASE[i] + len(MAPS[i]["foods"])
 
-    def enter_backstage(self):
-        b = self.map["backstage"]
-        self.in_backstage = True
-        self.backstage = b
-        self.scene = b
-        self.props = [Prop(n, x, y, s) for (n, x, y, s) in b["props"]]
-        self.solids = [p.solid for p in self.props if p.solid]
-        self.covers = [p.cover for p in self.props if p.cover]
-        self.hides = [p for p in self.props if p.hide]
-        self.no_go = [tuple(r) for r in b["no_go"]]
-        k, fx, fy = b["food"]
-        idx = self.backstage_food_index()
-        food = Food(k, fx, fy, idx)
-        food.collected = idx in self.collected
-        self.foods = [food]
-        self.campers = [Camper(c) for c in b["campers"]]
-        self.player = Player(*b["player"])
-        self.door = b["door"]
-        self.gauge = 0.0
-        self.prompt_food = None
-        self.prompt_door = False
-        self.door_lock = DOOR_LOCK
+    def at_truck_counter(self):
+        t = self.map.get("truck")
+        if t is None or self.chaser is not None:
+            return False
+        return in_rect(self.player.x, self.player.y, t["counter"])
+
+    def customer_at_counter(self):
+        """새치기 판정 — 카운터에 줄 선 손님이 있는가 (사이드 규칙)."""
+        t = self.map.get("truck")
+        if t is None:
+            return False
+        x0, y0, x1, y1 = t["counter"]
+        cx, cy = (x0 + x1) / 2.0, (y0 + y1) / 2.0
+        radius = t.get("customer_radius", 110.0)
+        return any(not c.cook and not c.sleeping
+                   and math.hypot(c.x - cx, c.y - cy) <= radius
+                   for c in self.campers)
+
+    def start_order(self):
+        """카운터 앞에서 E — 트럭에 들어가지 않고 메뉴 글자를 받아 쓴다."""
+        t = self.map.get("truck")
+        idx = self.truck_food_index()
+        if (t is None or idx is None or idx in self.collected
+                or self.chaser is not None or self.order_cd > 0
+                or not self.at_truck_counter()):
+            return False
+        self.order_active = True
+        self.order_typed = ""
+        self.order_time = ORDER_TIME
+        self.order_cut = False
+        self.player.sitting = False
         self.hidden = False
-        self.hidden_bush = None
-        self.chaser = None
         self.noise = 0.0
         self.step_acc = 0.0
+        if self.customer_at_counter():
+            # 새치기: 조리사가 힐끗 보고 감지 게이지가 오른다. 그래도 주문은 가능.
+            self.order_cut = True
+            self.gauge = min(100.0, self.gauge + ORDER_CUT_GAUGE)
+            self.toast_kind = "cut"
+            self.toast_timer = 1.1
+            if self.gauge >= 100.0:
+                self.start_chase()
+                self.order_active = False
+                return False
+        return True
 
-    def exit_backstage(self):
-        i = self.map_index
-        self.load_map(i)
+    def update_order(self, dt, typed):
+        """제한 시간 안에 MENU_WORD를 오타 없이 입력하는지 검사한다."""
+        self.update_campers(dt)
+        for c in self.campers:
+            c.heard = False
+        if self.chaser is None:
+            self.update_gauge(dt)
+        if self.state != "playing" or self.chaser is not None:
+            self.order_active = False
+            return
+        self.order_time = max(0.0, self.order_time - dt)
+
+        for ch in typed:
+            ch = ch.upper()
+            expected = MENU_WORD[len(self.order_typed)]
+            if ch == expected:
+                self.order_typed += ch
+                if len(self.order_typed) == len(MENU_WORD):
+                    self.finish_order()
+                    return
+            else:
+                self.fail_order("typo")
+                return
+
+        if self.order_time <= 0.0:
+            self.fail_order("timeout")
+
+    def fail_order(self, reason):
+        self.order_active = False
+        self.order_typed = ""
+        self.order_time = 0.0
+        self.order_cd = ORDER_COOLDOWN
+        self.gauge = min(100.0, self.gauge + ORDER_FAIL_GAUGE)
+        self.toast_kind = "typo" if reason == "typo" else "timeout"
+        self.toast_timer = 1.1
+        if self.gauge >= 100.0:
+            self.start_chase()
+
+    def finish_order(self):
+        self.order_active = False
+        self.order_typed = ""
+        self.order_time = 0.0
+        self.prompt_truck = False
+        idx = self.truck_food_index()
+        self.collected.add(idx)
         for f in self.foods:
-            if f.index in self.collected:
+            if f.index == idx:
                 f.collected = True
-        ex, ey = self.map["backstage_exit"]
-        self.player.x, self.player.y = float(ex), float(ey)
-        self.player.dir = "down"
-        self.state = "playing"
-        self.door_lock = DOOR_LOCK
+        self.gauge = min(100.0, self.gauge + ORDER_NOISE)
+        self.toast_kind = "order_ok"
+        self.toast_timer = 1.1
         if self.map_complete():
-            self._finish_map()      # 수프를 들고 나오는 순간 출구를 연다
+            self._finish_map()
 
     # ---------------------------------------------------------- 낚싯배 / 낚시
     def visible_foods(self):
-        """호숫가 육지에서는 생선을 보여주지 않는다 — 낚시로만 얻는다."""
+        """호숫가의 생선과 푸드트럭 수프는 각각 이벤트로만 얻는다."""
+        hidden = set()
         if self.map_index == LAKE_MAP and self.boat_mode is None:
-            return [f for f in self.foods if f.index != FISH_INDEX]
-        return self.foods
+            hidden.add(FISH_INDEX)
+        if self.map.get("truck") and SOUP_INDEX not in self.collected:
+            hidden.add(SOUP_INDEX)
+        return [f for f in self.foods if f.index not in hidden]
 
     def board_boat(self):
         if self.map_index != LAKE_MAP or self.boat_mode is not None:
@@ -943,7 +1022,7 @@ class Game:
             c.update(dt)
 
     # ---------------------------------------------------------- update
-    def update(self, dt, hold=frozenset(), press=frozenset()):
+    def update(self, dt, hold=frozenset(), press=frozenset(), typed=""):
         self.time += dt
         if "restart" in press:
             self.reset()
@@ -967,6 +1046,24 @@ class Game:
         # ---- playing
         if self.door_lock > 0:
             self.door_lock = max(0.0, self.door_lock - dt)
+        self.order_cd = max(0.0, self.order_cd - dt)
+
+        # 심야 푸드트럭 주문 중에는 이동을 멈추고 글자 입력만 처리한다.
+        if self.order_active:
+            self.prompt_truck = False
+            self.prompt_food = None
+            self.prompt_door = False
+            self.prompt_exit = False
+            self.update_order(dt, typed)
+            return
+
+        # 카운터 앞에서 E — 주문 모드 시작 (트럭 안으로 들어가지 않는다).
+        self.prompt_truck = (self.at_truck_counter()
+                             and self.truck_food_index() not in self.collected
+                             and self.order_cd <= 0)
+        if self.prompt_truck and "collect" in press:
+            self.start_order()
+            return
 
         # Q: 낚싯배 타기 / 부두 복귀 / 원래 부두에서 하선
         if "boat" in press:
@@ -1049,15 +1146,11 @@ class Game:
         ex = self.map.get("exit")
         self.prompt_exit = (self.exit_open and ex is not None
                             and self.boat_mode is None and not self.in_tent
-                            and not self.in_backstage
                             and in_rect(self.player.x, self.player.y, ex["rect"]))
 
-        # 텐트·조리 부스 안에서 쫓기면 문으로 도망칠 수 있다
-        if (self.in_tent or self.in_backstage) and self.chaser is not None and self.prompt_door:
-            if self.in_tent:
-                self.exit_tent()
-            else:
-                self.exit_backstage()
+        # 텐트 안에서 쫓기면 문으로 도망칠 수 있다
+        if self.in_tent and self.chaser is not None and self.prompt_door:
+            self.exit_tent()
             return
 
         self.prompt_food = self.nearest_food(78)
@@ -1072,13 +1165,8 @@ class Game:
             elif self.prompt_door:
                 if self.in_tent:
                     self.exit_tent()
-                elif self.in_backstage:
-                    self.exit_backstage()
-                elif self.chaser is None:
-                    if self.map.get("tent"):
-                        self.enter_tent()
-                    elif self.map.get("backstage"):
-                        self.enter_backstage()
+                elif self.chaser is None and self.map.get("tent"):
+                    self.enter_tent()
                 return
 
     def _collect(self, f):
@@ -1089,14 +1177,14 @@ class Game:
             self.rotten_found.add(f.index)
             self.toast_kind = "bad"
             self.toast_timer = 1.1
-            if self.map_complete() and not self.in_tent and not self.in_backstage:
+            if self.map_complete() and not self.in_tent:
                 self._finish_map()
             return
         self.collected.add(f.index)
         self.gauge = min(100.0, self.gauge + PICKUP_NOISE)
         self.toast_kind = "good"
         self.toast_timer = 1.1
-        if self.map_complete() and not self.in_tent and not self.in_backstage:
+        if self.map_complete() and not self.in_tent:
             self._finish_map()
 
     def _finish_map(self):
@@ -1148,6 +1236,9 @@ class Game:
             return
         rise = 0.0
         for c in self.campers:
+            if c.cook or (self.order_active and c.customer):
+                # 조리사는 주문 실패/새치기 때만, 줄 선 손님은 주문 중에는 반응하지 않는다.
+                continue
             d = c.dist_to(self.player)
             if c.sleeping:
                 if d < SLEEP_NEAR:      # 자는 사람에게 붙을수록 급격히 오른다
@@ -1182,7 +1273,8 @@ class Game:
         if not self.campers:
             return
         pool = [c for c in self.campers
-                if c.mode == "patrol" and not c.sleeping] or self.campers
+                if c.mode == "patrol" and not c.sleeping and not c.cook] \
+            or [c for c in self.campers if not c.cook] or self.campers
         c = min(pool, key=lambda k: math.hypot(k.x - self.player.x,
                                               k.y - self.player.y))
         c.begin_chase()
@@ -1364,6 +1456,19 @@ class Game:
         # 가운데 고정 낚시 바늘
         draw_rectangle(638, 526, 642, 560, 250, 246, 236, filled=True)
 
+    def draw_order_hud(self):
+        """푸드트럭 주문 중 남은 시간과 입력한 글자를 보여준다."""
+        if not self.order_active:
+            return
+        self.img("hud_order_%d.png" % len(self.order_typed)).draw_to_origin(370, 496)
+        frac = max(0.0, min(1.0, self.order_time / ORDER_TIME))
+        if frac > 0.002:
+            if frac < 0.35:
+                col = (220, 83, 48)
+            else:
+                col = (233, 166, 63)
+            draw_rectangle(390, 514, 390 + 500 * frac, 530, *col, filled=True)
+
     def draw_prop(self, p):
         if p.shadow:
             self.img("shadow.png").draw(p.x, H - p.y + 3, p.shadow * p.scale,
@@ -1486,8 +1591,9 @@ class Game:
         real = max(0, min(len(REAL_INDICES), self.real_eaten()))
         self.img("hud_real_%d.png" % real).draw_to_origin(400, 600)
 
-        # 감지 게이지
+        # 감지 게이지 / 낚시 타이밍 / 푸드트럭 주문 패널
         self.draw_fishing_hud()
+        self.draw_order_hud()
 
         self.img("hud_gauge.png").draw_to_origin(1000, H - 40)
         self.img("hud_gauge_bg.png").draw_to_origin(1000, H - 74)
@@ -1511,7 +1617,11 @@ class Game:
             t = self.toast_timer / 1.1
             names = {"bad": "hud_toast_bad.png", "boat": "hud_toast_boat.png",
                      "fish_miss": "hud_toast_miss.png", "big": "hud_toast_big.png",
-                     "spot": "hud_toast_spot.png", "exit": "hud_toast_exit.png"}
+                     "spot": "hud_toast_spot.png", "exit": "hud_toast_exit.png",
+                     "order_ok": "hud_toast_order_ok.png",
+                     "typo": "hud_toast_typo.png",
+                     "timeout": "hud_toast_timeout.png",
+                     "cut": "hud_toast_cut.png"}
             name = names.get(self.toast_kind, "hud_toast.png")
             self.img(name).draw(W / 2, H - 128 + (1 - t) * 14, 150, 44)
 
@@ -1519,14 +1629,14 @@ class Game:
         if self.state == "playing" and self.prompt_food is not None:
             f = self.prompt_food
             self.img("hud_prompt.png").draw(f.x, H - f.y + 62, 112, 44)
+        elif self.state == "playing" and self.prompt_truck:
+            t = self.map["truck"]
+            x0, y0, x1, y1 = t["counter"]
+            im = self.img("hud_prompt_order.png")
+            im.draw((x0 + x1) / 2, H - (y0 + y1) / 2 - 44, im.w, im.h)
         elif self.state == "playing" and self.prompt_door and self.door is not None:
             x0, y0, x1, y1 = self.door
-            if self.in_tent or self.in_backstage:
-                name = "hud_prompt_out.png"
-            elif self.map.get("backstage"):
-                name = "hud_prompt_stall.png"
-            else:
-                name = "hud_prompt_door.png"
+            name = "hud_prompt_out.png" if self.in_tent else "hud_prompt_door.png"
             im = self.img(name)
             im.draw((x0 + x1) / 2, H - (y0 + y1) / 2 - 44,
                     im.w, im.h)
