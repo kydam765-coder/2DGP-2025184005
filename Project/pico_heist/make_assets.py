@@ -1410,8 +1410,32 @@ def write_sfx():
         w.writeframes(data)
         w.close()
 
+    def snore():
+        """텐트 안 코골이 — 1.5초마다 한 번씩 숨을 들이켜고 내쉬며 3초 주기로 반복된다."""
+        dur = 3.0
+        n = int(sr * dur)
+        rnd = random.Random(33)
+        lp, phi, out = 0.0, 0.0, []
+        for i in range(n):
+            t = i / sr
+            env = math.sin(math.pi * t / 1.5) ** 2
+            f = 92 + 10 * math.sin(2 * math.pi * t / 1.5)
+            phi += 2 * math.pi * f / sr
+            buzz = math.sin(phi) + 0.5 * math.sin(2 * phi) + 0.25 * math.sin(3 * phi)
+            lp += 0.06 * (rnd.uniform(-1.0, 1.0) - lp)
+            v = (buzz * 0.35 + lp * 0.9) * env * 0.5
+            out.append(max(-1.0, min(1.0, v)))
+        data = b"".join(struct.pack("<h", int(v * 32767)) for v in out)
+        w = wave.open(os.path.join(OUT, "sfx_snore.wav"), "wb")
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(sr)
+        w.writeframes(data)
+        w.close()
+
     step(False)
     step(True)
+    snore()
     print("sfx saved ->", OUT)
 
 

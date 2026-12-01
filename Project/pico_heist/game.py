@@ -8,7 +8,8 @@ import math
 import os
 import random
 
-from pico2d import clear_canvas, draw_line, draw_rectangle, load_image, load_wav
+from pico2d import (Mix_HaltChannel, Mix_PlayChannel, clear_canvas, draw_line,
+                    draw_rectangle, load_image, load_wav)
 
 from maps import MAPS
 
@@ -477,7 +478,8 @@ class Game:
             os.sys.path.insert(0, base)
         os.chdir(base)          # pico2d 는 상대 경로로 이미지를 읽는다
         self.sfx = {}
-        for name, vol in (("sfx_step_walk", 46), ("sfx_step_run", 92)):
+        self.snore_channel = None
+        for name, vol in (("sfx_step_walk", 46), ("sfx_step_run", 92), ("sfx_snore", 40)):
             try:
                 w = load_wav(os.path.join("assets", name + ".wav"))
                 w.set_volume(vol)
@@ -496,6 +498,7 @@ class Game:
 
     # ---------------------------------------------------------- setup
     def reset(self):
+        self._snore(False)
         self.map_index = 0
         self.collected = set()
         self.gauge = 0.0
@@ -628,8 +631,21 @@ class Game:
         taken = self.collected | self.rotten_found
         return sum(1 for j in range(lo, hi) if j not in taken)
 
+    def _snore(self, on):
+        """코골이는 반복 재생하고, 텐트를 나가면 그 채널만 멈춘다."""
+        w = self.sfx.get("sfx_snore")
+        if w is None:
+            return
+        if on:
+            if self.snore_channel is None:
+                self.snore_channel = Mix_PlayChannel(-1, w.wav, -1)
+        elif self.snore_channel is not None:
+            Mix_HaltChannel(self.snore_channel)
+            self.snore_channel = None
+
     def enter_tent(self):
         t = self.map["tent"]
+        self._snore(True)
         self.in_tent = True
         self.tent = t
         self.scene = t
@@ -657,6 +673,7 @@ class Game:
         self.step_acc = 0.0
 
     def exit_tent(self):
+        self._snore(False)
         i = self.map_index
         self.load_map(i)
         for f in self.foods:
