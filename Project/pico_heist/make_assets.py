@@ -1496,30 +1496,31 @@ def write_sfx():
         dur = 6.0
         n = int(sr * dur)
         rnd = random.Random(5)
-        lp, out = 0.0, []
-        phi_in = phi_out = 0.0
+        lp, phi_in, phi_out, raw = 0.0, 0.0, 0.0, []
         for i in range(n):
             t = i / sr
             c = t % 3.0
             v = 0.0
             nz = rnd.uniform(-1.0, 1.0)
-            if c < 0.9:
-                p = c / 0.9
-                env = math.sin(math.pi * p) ** 1.0
-                f = 110 + 40 * p
+            lp += 0.05 * (nz - lp)
+            hiss = nz - lp
+            if c < 1.3:
+                p = c / 1.3
+                env = math.sin(math.pi * p) ** 0.6
+                f = 120 + 75 * p
                 phi_in += 2 * math.pi * f / sr
-                tone = math.sin(phi_in) + 0.25 * math.sin(2 * phi_in)
-                lp += 0.03 * (nz - lp)
-                v = (tone * 0.8 + lp * 0.6) * env * 0.7
-            elif c < 2.5:
-                p = (c - 0.9) / 1.6
+                tone = math.sin(phi_in) + 0.5 * math.sin(2 * phi_in) + 0.3 * math.sin(3 * phi_in)
+                v = (tone * 0.75 + lp * 0.5 + hiss * 0.45) * env
+            elif c < 2.6:
+                p = (c - 1.3) / 1.3
                 env = math.sin(math.pi * p) ** 2
                 f = 150 - 60 * p
                 phi_out += 2 * math.pi * f / sr
                 tone = math.sin(phi_out) + 0.25 * math.sin(2 * phi_out)
-                lp += 0.012 * (nz - lp)
-                v = (tone * 0.8 + lp * 0.2) * env * 0.45
-            out.append(max(-1.0, min(1.0, v)))
+                v = (tone * 0.8 + lp * 0.2) * env * 0.9
+            raw.append(v)
+        peak = max(1e-9, max(abs(v) for v in raw))
+        out = [v / peak * 0.92 for v in raw]
         data = b"".join(struct.pack("<h", int(v * 32767)) for v in out)
         w = wave.open(os.path.join(OUT, "sfx_snore.wav"), "wb")
         w.setnchannels(1)

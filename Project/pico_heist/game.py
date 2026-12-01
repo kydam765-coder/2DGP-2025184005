@@ -524,8 +524,13 @@ class Game:
     def _apply_volume(self):
         for name, w in self.sfx.items():
             w.set_volume(int(self.sfx_base.get(name, 64) * self.master_volume()))
+        self._apply_bgm_volume()
+
+    def _apply_bgm_volume(self):
+        """텐트 안에서는 배경음을 낮춰 코골이가 잘 들리게 한다."""
+        factor = 0.4 if getattr(self, "in_tent", False) else 1.0
         for m in self.bgm.values():
-            m.set_volume(int(36 * self.master_volume()))
+            m.set_volume(int(36 * self.master_volume() * factor))
 
     def _update_pause(self, press, menu_move):
         """일시정지 메뉴: W/S로 고르고, E로 실행, 사운드 조절은 A/D로 바꾼다."""
@@ -758,6 +763,7 @@ class Game:
         t = self.map["tent"]
         self._snore(True)
         self.in_tent = True
+        self._apply_bgm_volume()
         self.tent = t
         self.scene = t
         self.props = [Prop(n, x, y, s) for (n, x, y, s) in t["props"]]
@@ -795,6 +801,7 @@ class Game:
         i = self.map_index
         self.load_map(i)
         self._mark_taken()
+        self._apply_bgm_volume()
         ex, ey = self.map["tent_exit"]
         self.player.x, self.player.y = float(ex), float(ey)
         self.player.dir = "down"
