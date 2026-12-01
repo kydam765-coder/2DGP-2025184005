@@ -479,7 +479,7 @@ class Game:
         os.chdir(base)          # pico2d 는 상대 경로로 이미지를 읽는다
         self.sfx = {}
         self.snore_channel = None
-        for name, vol in (("sfx_tiptoe", 70), ("sfx_step_run", 92), ("sfx_snore", 40),
+        for name, vol in (("sfx_tiptoe", 70), ("sfx_step_run", 92), ("sfx_snore", 90),
                           ("sfx_rustle", 30), ("sfx_fish_jump", 80)):
             try:
                 w = load_wav(os.path.join("assets", name + ".wav"))
