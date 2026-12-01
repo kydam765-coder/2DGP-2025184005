@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>피코의 캠핑장 습격 - 게임 소개</title>
+<style>
+:root{--bg:#f3f6f1;--card:#fff;--ink:#1f2d27;--muted:#66776d;--line:#dde6de;--green:#2f6b4f;--amber:#d8922f;--red:#c8553d}
+*{box-sizing:border-box}body{margin:0;font-family:"Pretendard","Noto Sans KR",system-ui,sans-serif;color:var(--ink);background:linear-gradient(160deg,#eef4ee,#f8f5ee 55%,#f3f6f1)}
+.wrap{width:min(1100px,calc(100% - 32px));margin:36px auto 56px}
+.hero{background:linear-gradient(135deg,#234437,#355f4b);color:#fff;border-radius:24px;padding:34px 36px;box-shadow:0 18px 50px rgba(35,68,55,.22)}
+.eyebrow{font-size:12px;font-weight:800;letter-spacing:.14em;color:#d7eadf}.hero h1{margin:8px 0 10px;font-size:clamp(32px,5vw,52px);letter-spacing:-.04em}
+.hero p{margin:0;max-width:760px;line-height:1.7;color:#e6f1ea}
+.badges{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}.badge{padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.12);font-size:13px;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 10px 28px rgba(31,45,39,.05)}
+.card h2,.panel h2{margin:0 0 12px;font-size:20px;letter-spacing:-.02em}.card p,.card li,.panel li,.panel p{color:#34473f;line-height:1.7;font-size:14px}
+ul{margin:0;padding-left:18px}.k{color:var(--muted);font-size:12px;font-weight:700;margin-bottom:4px}.v{font-size:28px;font-weight:850;letter-spacing:-.03em}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px;margin-top:14px;box-shadow:0 10px 28px rgba(31,45,39,.05)}
+.two{display:grid;grid-template-columns:1.15fr .85fr;gap:14px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{color:var(--muted);font-size:12px;font-weight:800}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:800}.g{background:#e7f3eb;color:#24543c}.a{background:#fff1d8;color:#8a5600}.r{background:#fde8e4;color:#933725}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.step{padding:10px 12px;border-radius:12px;background:#f6faf7;border:1px solid var(--line);font-size:13px;font-weight:700}.arrow{color:var(--muted);font-weight:900}
+footer{margin-top:18px;color:var(--muted);font-size:12px;line-height:1.7}
+@media(max-width:900px){.grid,.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <section class="hero">
+    <div class="eyebrow">2D GAME PROGRAMMING · 3차 발표</div>
+    <h1>피코의 캠핑장 습격</h1>
+    <p>인간으로 변장한 유인원 피코가 세 개의 캠핑장에서 음식을 훔치는 2D 스텔스 게임입니다. 단순히 숨는 것에서 끝나지 않고, 발소리·시야·추격·맵별 특수 이벤트를 피해 <strong>진짜 음식 15개</strong>를 모두 모아야 합니다.</p>
+    <div class="badges">
+      <div class="badge">장르: 2D 스텔스 / 아케이드</div>
+      <div class="badge">플랫폼: Python + pico2d</div>
+      <div class="badge">해상도: 1280×720</div>
+      <div class="badge">맵 3개 · 음식 15칸</div>
+    </div>
+  </section>
+
+  <section class="grid">
+    <article class="card"><div class="k">핵심 목표</div><div class="v">15개 수집</div><p>맵마다 정상 음식 3개씩, 총 15칸 HUD를 채우면 최종 클리어. 썩은 음식은 경고만 뜨고 카운트되지 않습니다.</p></article>
+    <article class="card"><div class="k">핵심 긴장</div><div class="v">감지 게이지</div><p>시야·근접·발소리에 따라 게이지가 오릅니다. 100%가 되면 즉사 대신 추격이 시작되고, 따돌리면 순찰로 복귀합니다.</p></article>
+    <article class="card"><div class="k">맵별 이벤트</div><div class="v">텐트·낚시·주문</div><p>각 맵의 마지막 진짜 음식은 서브 이벤트에 있습니다. 텐트 침입, 타이밍 낚시, 푸드트럭 주문 미니게임을 통과해야 합니다.</p></article>
+  </section>
+
+  <section class="two">
+    <article class="panel">
+      <h2>게임 흐름</h2>
+      <div class="flow">
+        <div class="step">인트로</div><div class="arrow">→</div>
+        <div class="step">맵 탐색/은신</div><div class="arrow">→</div>
+        <div class="step">음식 수집</div><div class="arrow">→</div>
+        <div class="step">맵별 이벤트</div><div class="arrow">→</div>
+        <div class="step">출구 개방</div><div class="arrow">→</div>
+        <div class="step">다음 맵/클리어</div>
+      </div>
+      <p style="margin-top:14px">감지 게이지가 100%에 도달하면 추격 상태로 전환됩니다. 추격자를 따돌리면 다시 플레이를 이어갈 수 있지만, 붙잡히면 해당 맵 처음부터 재시작합니다.</p>
+      <h2 style="margin-top:18px">조작법</h2>
+      <table>
+        <tr><th>키</th><th>기능</th></tr>
+        <tr><td><strong>WASD / 방향키</strong></td><td>이동, 낚싯배 조종, 메뉴/접시 선택</td></tr>
+        <tr><td><strong>Shift</strong></td><td>달리기 (발소리 큼, 위험)</td></tr>
+        <tr><td><strong>E</strong></td><td>줍기/상호작용/주문/접시 확인, 낚시 홀드·릴리즈</td></tr>
+        <tr><td><strong>Q</strong></td><td>낚싯배 승하선</td></tr>
+        <tr><td><strong>R / ESC</strong></td><td>재시작 / 종료</td></tr>
+      </table>
+    </article>
+
+    <article class="panel">
+      <h2>맵 구성</h2>
+      <table>
+        <tr><th>맵</th><th>특징</th><th>마지막 음식</th></tr>
+        <tr><td><span class="pill g">1. 숲속</span></td><td>한낮, 수풀 은신, 텐트 내부</td><td>텐트 안 마시멜로</td></tr>
+        <tr><td><span class="pill a">2. 호숫가</span></td><td>해질녘, 물 지형, 낚싯배</td><td>타이밍 낚시 생선</td></tr>
+        <tr><td><span class="pill r">3. 야간 축제</span></td><td>밤, 푸드트럭, 손님 줄</td><td>주문 미니게임 수프</td></tr>
+      </table>
+      <h2 style="margin-top:18px">주요 시스템</h2>
+      <ul>
+        <li><strong>수풀 은신</strong>: 멀리서는 숨을 수 있지만 근접하면 위험.</li>
+        <li><strong>발소리</strong>: 걷기는 작게, 달리기는 크게 퍼짐.</li>
+        <li><strong>썩은 음식</strong>: 7개. 주우면 경고만, 카운트 제외.</li>
+        <li><strong>푸드트럭 주문</strong>: 큰 메뉴판 → 3초 카운트 → 타이핑 → 수프 서빙 확인 → 접시 셔플 선택.</li>
+      </ul>
+    </article>
+  </section>
+
+  <section class="panel">
+    <h2>3차 발표 기준 완성도</h2>
+    <ul>
+      <li>세 맵이 데이터 기반으로 연결되고, 인트로/맵 전환/클리어/게임오버/재시작 흐름이 완성됨.</li>
+      <li>감지·추격·발소리·은신·텐트·낚시·푸드트럭 주문 등 핵심 규칙이 플레이 가능하게 구현됨.</li>
+      <li>푸드트럭은 1인칭 주문 화면, 큰 메뉴판, 큰 카운트, 실제 수프 서빙 장면, 3접시 셔플로 개선됨.</li>
+      <li>자동 검증 스크립트 기준 <strong>311 checks, 0 failed</strong>, 에셋 <strong>PNG 211개 + WAV 2개</strong>.</li>
+    </ul>
+  </section>
+
+  <footer>
+    저장소: 2DGP-2025184005 / Project/pico_heist · 실행: <code>python main.py</code> · 에셋 생성: <code>python make_assets.py</code>
+  </footer>
+</main>
+</body>
+</html>
