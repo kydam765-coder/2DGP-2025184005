@@ -480,7 +480,7 @@ class Game:
         self.sfx = {}
         self.snore_channel = None
         for name, vol in (("sfx_step_walk", 46), ("sfx_step_run", 92), ("sfx_snore", 40),
-                          ("sfx_rustle", 60)):
+                          ("sfx_rustle", 60), ("sfx_fish_jump", 80)):
             try:
                 w = load_wav(os.path.join("assets", name + ".wav"))
                 w.set_volume(vol)
@@ -1190,7 +1190,7 @@ class Game:
         self.gauge = min(100.0, self.gauge + FISH_NOISE)
         self.toast_kind = "big"
         self.toast_timer = 1.1
-        w = self.sfx.get("sfx_step_run")
+        w = self.sfx.get("sfx_fish_jump")
         if w is not None:
             try:
                 w.play()

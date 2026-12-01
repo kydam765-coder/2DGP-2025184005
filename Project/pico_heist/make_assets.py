@@ -1483,6 +1483,46 @@ def write_rustle():
     print("sfx saved -> sfx_rustle.wav")
 
 
+def write_fish_jump():
+    """물고기를 낚아 올릴 때 — 첨벙 물소리, 위로 튀는 '뿅' 음, 떨어지는 물방울."""
+    import struct
+    import wave
+
+    sr = 22050
+    dur = 1.1
+    n = int(sr * dur)
+    rnd = random.Random(19)
+    out = [0.0] * n
+    lp, phase, swoosh_lp = 0.0, 0.0, 0.0
+    for i in range(n):
+        t = i / sr
+        nz = rnd.uniform(-1.0, 1.0)
+        if t < 0.16:
+            lp += 0.5 * (nz - lp)
+            out[i] += lp * math.exp(-t / 0.06) * 0.9
+        if 0.04 <= t < 0.42:
+            p = (t - 0.04) / 0.38
+            swoosh_lp += (0.12 + 0.3 * p) * (nz - swoosh_lp)
+            hi = nz - swoosh_lp
+            out[i] += hi * math.sin(math.pi * p) * 0.35
+            f = 260 + 620 * p
+            phase += 2 * math.pi * f / sr
+            out[i] += math.sin(phase) * math.sin(math.pi * p) ** 2 * 0.2
+        if 0.5 <= t < 0.72:
+            q = t - 0.5
+            lp += 0.3 * (nz - lp)
+            out[i] += lp * math.exp(-q / 0.07) * 0.6
+    peak = max(1e-9, max(abs(v) for v in out))
+    data = b"".join(struct.pack("<h", int(max(-1.0, min(1.0, v / peak * 0.8)) * 32767)) for v in out)
+    w = wave.open(os.path.join(OUT, "sfx_fish_jump.wav"), "wb")
+    w.setnchannels(1)
+    w.setsampwidth(2)
+    w.setframerate(sr)
+    w.writeframes(data)
+    w.close()
+    print("sfx saved -> sfx_fish_jump.wav")
+
+
 def _osc(kind, f, t):
     x = 2 * math.pi * f * t
     if kind == "sine":
@@ -1631,4 +1671,6 @@ if __name__ == "__main__":
     A.build_all()
     build_all()
     write_sfx()
+    write_rustle()
+    write_fish_jump()
     write_bgm()
