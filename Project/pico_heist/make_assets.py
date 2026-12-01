@@ -938,37 +938,81 @@ def order_count(n):
     return im
 
 
+def _plate_base(d):
+    """모든 접시가 공유하는 흰 접시 바닥."""
+    d.ellipse([10, 58, 160, 124], fill=(244, 240, 228, 255),
+              outline=(186, 178, 160, 255), width=3)
+    d.ellipse([28, 72, 142, 112], fill=(232, 226, 210, 255))
+    d.arc([22, 64, 148, 120], 195, 260, fill=(255, 252, 242, 190), width=3)
+
+
 def order_cook(frame=0):
-    """글자 입력 성공 후 요리사가 접시에 음식을 담는 1인칭 오버레이."""
-    im = Image.new("RGBA", (520, 170), (0, 0, 0, 0))
+    """조리 → 가운데 접시에 수프 담기 → 접시 덮기 안내 배너."""
+    im = Image.new("RGBA", (640, 60), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    d.rounded_rectangle([2, 2, 517, 167], 14, fill=(14, 24, 20, 228),
-                        outline=AMBER + (220,), width=2)
-    text(d, (260, 10), "사장님이 요리 중...", 20, CREAM + (255,), anchor="ma")
-    # counter
-    d.rounded_rectangle([30, 118, 490, 156], 8, fill=(92, 62, 44, 255))
-    d.rectangle([30, 118, 490, 128], fill=(140, 98, 64, 255))
-    # pot
-    d.ellipse([52, 70, 150, 92], fill=(54, 50, 56, 255))
-    d.rounded_rectangle([58, 78, 144, 126], 8, fill=(86, 74, 70, 255))
-    d.ellipse([58, 72, 144, 94], fill=(214, 132, 64, 255))
-    steam_y = 46 if frame == 0 else 40
-    for sx in (84, 102, 120):
-        d.arc([sx - 8, steam_y, sx + 8, steam_y + 20], 200, 340,
-              fill=(236, 238, 226, 180), width=2)
-    # ladle
-    lx = 170 + (8 if frame == 0 else -4)
-    ly = 76 + (-2 if frame == 0 else 4)
-    d.line([lx, ly, lx + 52, ly - 18], fill=(190, 188, 180, 255), width=5)
-    d.ellipse([lx - 12, ly - 10, lx + 12, ly + 10], fill=(170, 168, 164, 255))
-    # plate being served
-    px = 290
-    d.ellipse([px, 92, px + 124, 126], fill=(238, 232, 216, 255),
-              outline=(180, 170, 150, 255), width=2)
-    d.ellipse([px + 18, 98, px + 106, 118], fill=(210, 132, 74, 255))
-    if frame == 1:
-        d.ellipse([px + 30, 101, px + 94, 114], fill=(236, 174, 98, 255))
-    text(d, (420, 62), "냄비 → 접시", 14, MUTED + (255,), anchor="ma")
+    d.rounded_rectangle([1, 1, 638, 58], 12, fill=(8, 18, 16, 232),
+                        outline=AMBER + (235,), width=3)
+    if frame == 0:
+        text(d, (320, 6), "사장님이 수프를 담고 있어요...", 22,
+             CREAM + (255,), anchor="ma")
+        text(d, (320, 34), "곧 진짜 음식이 담긴 접시가 보입니다", 13,
+             MUTED + (255,), anchor="ma")
+    elif frame == 1:
+        text(d, (320, 4), "진짜 음식은 가운데 접시!", 25,
+             AMBER + (255,), anchor="ma", stroke=1)
+        d.polygon([(306, 38), (334, 38), (320, 56)], fill=AMBER + (255,))
+    else:
+        text(d, (320, 6), "접시를 덮습니다...", 22,
+             CREAM + (255,), anchor="ma")
+        text(d, (320, 34), "이제부터 접시를 잘 따라가세요!", 13,
+             MUTED + (255,), anchor="ma")
+    return im
+
+
+def order_plate_empty():
+    """아직 음식이 담기지 않은 빈 접시."""
+    im = Image.new("RGBA", (170, 132), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    _plate_base(d)
+    d.arc([38, 76, 132, 110], 205, 295, fill=(255, 252, 244, 210), width=3)
+    return im
+
+
+def order_plate_food():
+    """진짜 수프가 담긴 접시 — 셔플 전에 피코에게 확실히 보여준다."""
+    im = Image.new("RGBA", (170, 132), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.ellipse([0, 46, 170, 130], fill=(233, 166, 63, 60))
+    _plate_base(d)
+    d.ellipse([36, 70, 134, 108], fill=(164, 82, 40, 255))
+    d.ellipse([40, 74, 130, 104], fill=(214, 124, 58, 255))
+    d.ellipse([46, 78, 124, 100], fill=(234, 152, 76, 255))
+    d.arc([54, 78, 118, 102], 200, 340, fill=(248, 198, 124, 230), width=4)
+    for x, y in ((70, 88), (94, 94), (110, 84)):
+        d.ellipse([x - 4, y - 3, x + 4, y + 3], fill=(112, 158, 80, 255))
+    for sx in (68, 85, 102):
+        d.arc([sx - 8, 32, sx + 8, 58], 200, 340,
+              fill=(236, 238, 226, 170), width=3)
+    return im
+
+
+def order_ladle():
+    """가운데 접시 위로 수프를 붓는 사장님의 팔·국자."""
+    im = Image.new("RGBA", (160, 220), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle([44, 0, 116, 54], 14, fill=(238, 232, 216, 255),
+                        outline=(190, 180, 160, 255), width=3)
+    d.ellipse([58, 40, 102, 80], fill=(232, 180, 138, 255),
+              outline=(196, 144, 108, 255), width=2)
+    d.line([80, 58, 80, 156], fill=(168, 166, 160, 255), width=9)
+    d.line([80, 60, 80, 154], fill=(212, 210, 202, 255), width=4)
+    d.ellipse([50, 138, 110, 184], fill=(190, 188, 180, 255),
+              outline=(140, 138, 132, 255), width=3)
+    d.ellipse([60, 148, 100, 174], fill=(150, 148, 142, 255))
+    d.polygon([(74, 180), (86, 180), (82, 220), (78, 220)],
+              fill=(224, 132, 64, 255))
+    for x, y, r in ((70, 198, 3), (90, 206, 2), (80, 214, 2)):
+        d.ellipse([x - r, y - r, x + r, y + r], fill=(236, 160, 86, 255))
     return im
 
 
@@ -978,17 +1022,17 @@ def order_plate(selected=False):
     im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     if selected:
-        d.rounded_rectangle([2, 2, w - 3, h - 3], 16, outline=AMBER + (255,), width=4)
+        d.rounded_rectangle([2, 2, w - 3, h - 3], 16,
+                            outline=AMBER + (255,), width=4)
+    _plate_base(d)
     # cloche / lid
-    d.rounded_rectangle([30, 14, 140, 34], 10, fill=(192, 190, 184, 255))
-    d.ellipse([32, 22, 138, 102], fill=(226, 224, 214, 255),
+    d.ellipse([30, 18, 140, 104], fill=(226, 224, 214, 255),
               outline=(168, 164, 154, 255), width=3)
-    d.ellipse([74, 8, 96, 24], fill=(210, 206, 196, 255),
+    d.arc([44, 30, 126, 92], 200, 320, fill=(248, 246, 238, 190), width=3)
+    d.rounded_rectangle([26, 88, 144, 106], 9, fill=(192, 190, 184, 255),
+                        outline=(168, 164, 154, 255), width=2)
+    d.ellipse([74, 4, 96, 22], fill=(210, 206, 196, 255),
               outline=(160, 156, 148, 255), width=2)
-    # plate
-    d.ellipse([12, 84, 158, 122], fill=(244, 240, 228, 255),
-              outline=(186, 178, 160, 255), width=3)
-    d.ellipse([30, 92, 140, 114], fill=(232, 226, 210, 255))
     return im
 
 
@@ -1241,8 +1285,11 @@ def build_all():
     save(order_button(), "order_button.png")
     for n in (1, 2, 3):
         save(order_count(n), f"order_count_{n}.png")
-    for n in (0, 1):
+    for n in (0, 1, 2):
         save(order_cook(n), f"order_cook_{n}.png")
+    save(order_plate_empty(), "order_plate_empty.png")
+    save(order_plate_food(), "order_plate_food.png")
+    save(order_ladle(), "order_ladle.png")
     save(order_plate(False), "order_plate.png")
     save(order_plate_sel(), "order_plate_sel.png")
     save(hud_shuffle_prompt(), "hud_shuffle_prompt.png")

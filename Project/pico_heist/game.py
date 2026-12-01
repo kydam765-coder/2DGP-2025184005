@@ -68,7 +68,9 @@ MENU_ITEMS = (
 MENU_WORD = MENU_ITEMS[0]["word"]   # 기본 선택 메뉴 (이전 세이브 호환용)
 ORDER_COUNTDOWN = 3.0       # 메뉴 확정 후 글자 입력 전 카운트
 ORDER_TIME = 2.5            # 오타 없이 입력해야 하는 제한 시간
-ORDER_COOK_TIME = 1.15      # 글자 입력 성공 후 요리사가 조리하는 시간
+ORDER_COOK_TIME = 3.0       # 글자 입력 성공 후 조리·서빙·덮기 장면 전체 시간
+ORDER_COOK_SERVE_AT = 1.0   # 이 시간부터 진짜 수프를 가운데 접시에 담아 보여준다
+ORDER_COOK_COVER_AT = 2.2   # 이 시간부터 접시를 덮는다
 ORDER_SHUFFLE_SWAPS = 5     # 접시 섞기 횟수
 ORDER_SHUFFLE_DUR = 0.32    # 한 번 섞는 애니메이션 시간
 ORDER_PICK_TIME = 3.8       # 섞인 뒤 접시를 고를 수 있는 시간
@@ -797,10 +799,9 @@ class Game:
             self.begin_shuffle()
 
     def begin_shuffle(self):
-        """진짜 음식 접시 1개 + 빈 접시 2개를 섞는다."""
+        """사장님이 가운데 접시에 담아 보여준 음식을, 그 자리에서부터 섞는다."""
         self.order_stage = "shuffle"
-        self.order_plate_slots = [0, 1, 2]   # 접시 id 0에만 진짜 음식
-        random.shuffle(self.order_plate_slots)
+        self.order_plate_slots = [1, 0, 2]   # id 0(진짜 음식)이 가운데에서 시작
         self.order_pick_index = 1
         self.order_pick_time = 0.0
         self.order_reveal = None
@@ -1664,8 +1665,7 @@ class Game:
         elif self.order_stage == "typing":
             self.draw_order_hud()
         elif self.order_stage == "cooking":
-            frame = int(self.time * 5) % 2
-            self.img("order_cook_%d.png" % frame).draw(W / 2, 430, 520, 170)
+            self.draw_order_cooking()
         elif self.order_stage in ("shuffle", "pick"):
             self.draw_order_plates()
         if self.toast_timer > 0:
@@ -1681,9 +1681,30 @@ class Game:
             name = names.get(self.toast_kind, "hud_toast.png")
             self.img(name).draw(W / 2, 130 + (1 - t) * 14, 180, 52)
 
+    def draw_order_cooking(self):
+        """접시를 카운터 위에 놓고, 가운데 접시에 수프를 담아 보여준 뒤 덮는다."""
+        elapsed = ORDER_COOK_TIME - self.order_cook_timer
+        slot_x = [430, 640, 850]
+        base_y = 560
+        if elapsed < ORDER_COOK_SERVE_AT:
+            for x in slot_x:
+                self.img("order_plate_empty.png").draw(x, base_y, 170, 132)
+            frame = 0
+        elif elapsed < ORDER_COOK_COVER_AT:
+            self.img("order_plate_empty.png").draw(slot_x[0], base_y, 170, 132)
+            self.img("order_plate_food.png").draw(slot_x[1], base_y, 170, 132)
+            self.img("order_plate_empty.png").draw(slot_x[2], base_y, 170, 132)
+            self.img("order_ladle.png").draw(slot_x[1], base_y - 90, 160, 220)
+            frame = 1
+        else:
+            for x in slot_x:
+                self.img("order_plate.png").draw(x, base_y, 170, 132)
+            frame = 2
+        self.img("order_cook_%d.png" % frame).draw(W / 2, 442, 640, 60)
+
     def draw_order_plates(self):
         slot_x = [430, 640, 850]
-        base_y = 360
+        base_y = 560
         xs = list(slot_x)
         if self.order_stage == "shuffle" and self.order_shuffle_i < ORDER_SHUFFLE_SWAPS:
             t = min(1.0, self.order_shuffle_t / ORDER_SHUFFLE_DUR)
@@ -1705,9 +1726,9 @@ class Game:
         if self.order_stage == "pick":
             sel = self.order_pick_index
             self.img("order_plate_sel.png").draw(xs[sel], ys[sel] + 2, 190, 150)
-            self.img("hud_pick_prompt.png").draw(W / 2, 492, 460, 58)
+            self.img("hud_pick_prompt.png").draw(W / 2, 430, 460, 58)
         else:
-            self.img("hud_shuffle_prompt.png").draw(W / 2, 492, 420, 54)
+            self.img("hud_shuffle_prompt.png").draw(W / 2, 430, 420, 54)
 
     def draw_order_hud(self):
         """글자 입력 단계에서만 남은 시간과 입력한 글자를 보여준다."""
