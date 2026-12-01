@@ -1411,19 +1411,33 @@ def write_sfx():
         w.close()
 
     def snore():
-        """텐트 안 코골이 — 1.5초마다 한 번씩 숨을 들이켜고 내쉬며 3초 주기로 반복된다."""
-        dur = 3.0
+        """텐트 안 코골이 — 3초마다 들이마실 때 '커어어'(올라가는 음), 내쉴 때 '푸우'(내려가는 음)."""
+        dur = 6.0
         n = int(sr * dur)
-        rnd = random.Random(33)
-        lp, phi, out = 0.0, 0.0, []
+        rnd = random.Random(5)
+        lp, out = 0.0, []
+        phi_in = phi_out = 0.0
         for i in range(n):
             t = i / sr
-            env = math.sin(math.pi * t / 1.5) ** 2
-            f = 92 + 10 * math.sin(2 * math.pi * t / 1.5)
-            phi += 2 * math.pi * f / sr
-            buzz = math.sin(phi) + 0.5 * math.sin(2 * phi) + 0.25 * math.sin(3 * phi)
-            lp += 0.06 * (rnd.uniform(-1.0, 1.0) - lp)
-            v = (buzz * 0.35 + lp * 0.9) * env * 0.5
+            c = t % 3.0
+            v = 0.0
+            nz = rnd.uniform(-1.0, 1.0)
+            if c < 0.9:
+                p = c / 0.9
+                env = math.sin(math.pi * p) ** 1.0
+                f = 110 + 40 * p
+                phi_in += 2 * math.pi * f / sr
+                tone = math.sin(phi_in) + 0.25 * math.sin(2 * phi_in)
+                lp += 0.03 * (nz - lp)
+                v = (tone * 0.8 + lp * 0.6) * env * 0.7
+            elif c < 2.5:
+                p = (c - 0.9) / 1.6
+                env = math.sin(math.pi * p) ** 2
+                f = 150 - 60 * p
+                phi_out += 2 * math.pi * f / sr
+                tone = math.sin(phi_out) + 0.25 * math.sin(2 * phi_out)
+                lp += 0.012 * (nz - lp)
+                v = (tone * 0.8 + lp * 0.2) * env * 0.45
             out.append(max(-1.0, min(1.0, v)))
         data = b"".join(struct.pack("<h", int(v * 32767)) for v in out)
         w = wave.open(os.path.join(OUT, "sfx_snore.wav"), "wb")
