@@ -480,7 +480,7 @@ class Game:
         self.sfx = {}
         self.snore_channel = None
         for name, vol in (("sfx_tiptoe", 70), ("sfx_step_run", 92), ("sfx_snore", 40),
-                          ("sfx_rustle", 60), ("sfx_fish_jump", 80)):
+                          ("sfx_rustle", 30), ("sfx_fish_jump", 80)):
             try:
                 w = load_wav(os.path.join("assets", name + ".wav"))
                 w.set_volume(vol)
