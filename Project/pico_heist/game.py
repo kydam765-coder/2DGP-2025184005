@@ -479,7 +479,7 @@ class Game:
         os.chdir(base)          # pico2d 는 상대 경로로 이미지를 읽는다
         self.sfx = {}
         self.snore_channel = None
-        for name, vol in (("sfx_tiptoe", 35), ("sfx_step_run", 92), ("sfx_snore", 90),
+        for name, vol in (("sfx_tiptoe", 35), ("sfx_step_run", 92), ("sfx_snore", 127),
                           ("sfx_rustle", 30), ("sfx_fish_jump", 80),
                           ("sfx_pickup_good", 70), ("sfx_pickup_bad", 70)):
             try:
