@@ -1867,7 +1867,7 @@ class Game:
         if self.order_talk_t < ORDER_TALK_PICO:
             self.img("bubble_talk_pico.png").draw(W / 2, 480, 440, 100)
         else:
-            self.img("bubble_talk_cook.png").draw(W / 2, 250, 440, 110)
+            self.img("bubble_talk_cook.png").draw(1010, 262, 440, 110)
 
     def draw_order_cooking(self):
         """접시를 카운터 위에 놓고, 가운데 접시에 수프를 담아 보여준 뒤 덮는다."""

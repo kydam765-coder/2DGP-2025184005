@@ -1024,8 +1024,8 @@ def talk_bubble_cook():
     d = ImageDraw.Draw(im)
     d.rounded_rectangle([3, 3, 436, 80], 30, fill=(236, 232, 222, 255),
                         outline=(120, 110, 100, 255), width=3)
-    d.ellipse([196, 82, 214, 100], fill=(236, 232, 222, 255), outline=(120, 110, 100, 255), width=2)
-    d.ellipse([206, 99, 218, 111], fill=(236, 232, 222, 255), outline=(120, 110, 100, 255), width=2)
+    d.ellipse([34, 82, 52, 100], fill=(236, 232, 222, 255), outline=(120, 110, 100, 255), width=2)
+    d.ellipse([18, 99, 30, 111], fill=(236, 232, 222, 255), outline=(120, 110, 100, 255), width=2)
     text(d, (220, 22), "이상한 손님이네..", 28, (40, 30, 26, 255), anchor="ma")
     return im
 
