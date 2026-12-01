@@ -130,6 +130,35 @@ def make_yawn():
     return normalize([x * 0.85 for x in v], 0.8)
 
 
+def make_mumble():
+    """피코의 "으어어..으어어.." — 말을 잘 못하는 유인원의 웅얼거림 (모음 두 개가 번갈아 나온다)."""
+    dur = 1.9
+    n = int(dur * SR)
+    segments = [(0.0, 0.42, (330, 1500, 2600)), (0.46, 0.86, (600, 1100, 2500)),
+                (0.98, 1.36, (600, 1100, 2500)), (1.46, 1.9, (330, 1500, 2600))]
+
+    def seg_at(t):
+        for s, e, f in segments:
+            if s <= t < e:
+                return (t - s) / (e - s), f
+        return None, None
+
+    def env(p, t):
+        x, _ = seg_at(t)
+        if x is None:
+            return 0.0
+        return math.sin(math.pi * x) ** 0.9
+
+    def formants(p, t):
+        _, f = seg_at(t)
+        return f or (400, 1200, 2500)
+
+    def pitch(p):
+        return 150 - 28 * p
+
+    return normalize(voice(n, pitch, formants, env, 21), 0.7)
+
+
 def make_gurgle():
     """꼬르르르르르륵 — 끊기지 않고 길게 굴러가는 배 울림. 혀가 떨리는 듯한 잔떨림 + 기포."""
     dur = 3.2

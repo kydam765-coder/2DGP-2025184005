@@ -1641,6 +1641,24 @@ def write_pickup():
     save("sfx_pickup_bad.wav", bad)
 
 
+def write_mumble():
+    """피코가 메뉴를 웅얼거릴 때 — 목소리 합성 (realistic_sfx.make_mumble)."""
+    import struct
+    import wave
+
+    from realistic_sfx import make_mumble
+
+    sr = 22050
+    data = b"".join(struct.pack("<h", int(max(-1.0, min(1.0, v)) * 32767)) for v in make_mumble())
+    w = wave.open(os.path.join(OUT, "sfx_mumble.wav"), "wb")
+    w.setnchannels(1)
+    w.setsampwidth(2)
+    w.setframerate(sr)
+    w.writeframes(data)
+    w.close()
+    print("sfx saved -> sfx_mumble.wav")
+
+
 def write_fish_jump():
     """물고기를 낚아 올릴 때 — 첨벙 물소리, 위로 튀는 '뿅' 음, 떨어지는 물방울."""
     import struct
@@ -1831,6 +1849,7 @@ if __name__ == "__main__":
     write_sfx()
     write_rustle()
     write_fish_jump()
+    write_mumble()
     write_pickup()
     write_tiptoe()
     write_bgm()

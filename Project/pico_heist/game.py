@@ -493,7 +493,8 @@ class Game:
         self.snore_channel = None
         for name, vol in (("sfx_tiptoe", 35), ("sfx_step_run", 92), ("sfx_snore", 127),
                           ("sfx_rustle", 30), ("sfx_fish_jump", 80),
-                          ("sfx_pickup_good", 70), ("sfx_pickup_bad", 70)):
+                          ("sfx_pickup_good", 70), ("sfx_pickup_bad", 70),
+                          ("sfx_mumble", 80)):
             try:
                 w = load_wav(os.path.join("assets", name + ".wav"))
                 self.sfx_base[name] = vol
@@ -926,6 +927,7 @@ class Game:
         self.order_talk_t = 0.0
         self.order_typed = ""
         self.order_time = 0.0
+        self._play_sfx("sfx_mumble")
 
     def _start_cooking(self):
         self.order_stage = "cooking"
@@ -1865,7 +1867,7 @@ class Game:
     def draw_order_talk(self):
         """피코의 "으어어.." 말풍선 뒤에 요리사의 "이상한 손님이네.." 속마음 말풍선을 띄운다."""
         if self.order_talk_t < ORDER_TALK_PICO:
-            self.img("bubble_talk_pico.png").draw(W / 2, 480, 440, 100)
+            self.img("bubble_talk_pico.png").draw(W / 2, 120, 440, 100)
         else:
             self.img("bubble_talk_cook.png").draw(1010, 262, 440, 110)
 
