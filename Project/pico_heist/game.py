@@ -479,7 +479,8 @@ class Game:
         os.chdir(base)          # pico2d 는 상대 경로로 이미지를 읽는다
         self.sfx = {}
         self.snore_channel = None
-        for name, vol in (("sfx_step_walk", 46), ("sfx_step_run", 92), ("sfx_snore", 40)):
+        for name, vol in (("sfx_step_walk", 46), ("sfx_step_run", 92), ("sfx_snore", 40),
+                          ("sfx_rustle", 60)):
             try:
                 w = load_wav(os.path.join("assets", name + ".wav"))
                 w.set_volume(vol)
@@ -649,6 +650,11 @@ class Game:
         lo, hi = FOOD_BASES[self.map_index], FOOD_BASES[self.map_index + 1]
         taken = self.collected | self.rotten_found
         return sum(1 for j in range(lo, hi) if j not in taken)
+
+    def _rustle(self):
+        w = self.sfx.get("sfx_rustle")
+        if w is not None:
+            w.play()
 
     def _snore(self, on):
         """코골이는 반복 재생하고, 텐트를 나가면 그 채널만 멈춘다."""
@@ -1328,16 +1334,20 @@ class Game:
                 self.player.sitting = False
             elif self.bush_at(self.player.x, self.player.y) is not None:
                 self.player.sitting = True
+                self._rustle()
 
         self.player.update(dt, hold, self.solids, self.no_go)
 
         self.update_campers(dt)
 
         # 수풀 속에 몸을 숨겼는가 (수풀 잎에 발이 들어가면 은신)
+        was_hidden = self.hidden
         self.hidden_bush = self.bush_at(self.player.x, self.player.y)
         if self.hidden_bush is None and self.player.sitting:
             self.player.sitting = False    # 수풀을 나오면 자동으로 일어난다
         self.hidden = self.hidden_bush is not None
+        if self.hidden and not was_hidden:
+            self._rustle()
 
         # 발소리 (걷기 작게 / 달리기 크게)
         self.update_noise(dt)

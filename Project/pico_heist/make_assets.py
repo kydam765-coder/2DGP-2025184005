@@ -1453,6 +1453,36 @@ def write_sfx():
     print("sfx saved ->", OUT)
 
 
+def write_rustle():
+    """수풀에 숨을 때 잎이 스치는 소리 — 0.7초짜리 잡음과 잔잔한 잎 부딪힘."""
+    import struct
+    import wave
+
+    sr = 22050
+    dur = 0.7
+    n = int(sr * dur)
+    rnd = random.Random(11)
+    lp, prev, out = 0.0, 0.0, []
+    for i in range(n):
+        t = i / sr
+        env = math.sin(math.pi * min(1.0, t / dur)) ** 1.6
+        flutter = 0.6 + 0.4 * (0.5 + 0.5 * math.sin(2 * math.pi * 6 * t + 1.5 * math.sin(2 * math.pi * 1.5 * t)))
+        nz = rnd.uniform(-1.0, 1.0)
+        lp += 0.35 * (nz - lp)
+        hi = nz - lp
+        crackle = 1.0 if rnd.random() < 0.03 else 0.0
+        v = (hi * 0.55 + lp * 0.3 + crackle * rnd.uniform(-0.6, 0.6)) * env * flutter * 0.6
+        out.append(max(-1.0, min(1.0, v)))
+    data = b"".join(struct.pack("<h", int(v * 32767)) for v in out)
+    w = wave.open(os.path.join(OUT, "sfx_rustle.wav"), "wb")
+    w.setnchannels(1)
+    w.setsampwidth(2)
+    w.setframerate(sr)
+    w.writeframes(data)
+    w.close()
+    print("sfx saved -> sfx_rustle.wav")
+
+
 def _osc(kind, f, t):
     x = 2 * math.pi * f * t
     if kind == "sine":
