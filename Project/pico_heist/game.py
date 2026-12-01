@@ -480,7 +480,8 @@ class Game:
         self.sfx = {}
         self.snore_channel = None
         for name, vol in (("sfx_tiptoe", 35), ("sfx_step_run", 92), ("sfx_snore", 90),
-                          ("sfx_rustle", 30), ("sfx_fish_jump", 80)):
+                          ("sfx_rustle", 30), ("sfx_fish_jump", 80),
+                          ("sfx_pickup_good", 70), ("sfx_pickup_bad", 70)):
             try:
                 w = load_wav(os.path.join("assets", name + ".wav"))
                 w.set_volume(vol)
@@ -1408,6 +1409,14 @@ class Game:
                     self.enter_tent()
                 return
 
+    def _play_sfx(self, name):
+        w = self.sfx.get(name)
+        if w is not None:
+            try:
+                w.play()
+            except Exception:
+                pass
+
     def _collect(self, f):
         f.collected = True
         self.prompt_food = None
@@ -1416,11 +1425,13 @@ class Game:
             self.rotten_found.add(f.index)
             self.toast_kind = "bad"
             self.toast_timer = 1.1
+            self._play_sfx("sfx_pickup_bad")
             if self.map_complete() and not self.in_tent:
                 self._finish_map()
             return
         self.collected.add(f.index)
         self.gauge = min(100.0, self.gauge + PICKUP_NOISE)
+        self._play_sfx("sfx_pickup_good")
         self.toast_kind = "good"
         self.toast_timer = 1.1
         if self.map_complete() and not self.in_tent:

@@ -1510,6 +1510,53 @@ def write_tiptoe():
     print("sfx saved -> sfx_tiptoe.wav")
 
 
+def write_pickup():
+    """음식 줍기 — 진짜 음식은 맑은 두 음 종소리, 썩은 음식은 낮고 탁한 음 + 퍽 소리."""
+    import struct
+    import wave
+
+    sr = 22050
+
+    def save(name, out):
+        peak = max(1e-9, max(abs(v) for v in out))
+        data = b"".join(struct.pack("<h", int(v / peak * 0.8 * 32767)) for v in out)
+        w = wave.open(os.path.join(OUT, name), "wb")
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(sr)
+        w.writeframes(data)
+        w.close()
+        print("sfx saved ->", name)
+
+    n = int(sr * 0.7)
+    good = [0.0] * n
+    for start, f, vol in ((0.0, 659.25, 1.0), (0.11, 880.0, 0.85)):
+        s = int(start * sr)
+        for k in range(n - s):
+            t = k / sr
+            env = math.exp(-t / 0.18) * min(1.0, t / 0.005)
+            tone = (math.sin(2 * math.pi * f * t) + 0.3 * math.sin(2 * math.pi * 2 * f * t)
+                    + 0.1 * math.sin(2 * math.pi * 3 * f * t))
+            good[s + k] += tone * env * vol * 0.5
+    save("sfx_pickup_good.wav", good)
+
+    dur = 0.6
+    n = int(sr * dur)
+    rnd = random.Random(8)
+    bad = [0.0] * n
+    phase = 0.0
+    for i in range(n):
+        t = i / sr
+        f = 110 - 25 * (t / dur)
+        phase += 2 * math.pi * f / sr
+        wob = 1 + 0.08 * math.sin(2 * math.pi * 7 * t)
+        tone = math.sin(phase * wob) + 0.5 * math.sin(2 * phase * wob)
+        env = math.exp(-t / 0.25) * min(1.0, t / 0.02)
+        thud = rnd.uniform(-1, 1) * math.exp(-t / 0.03) * 0.5
+        bad[i] = (tone * 0.6 + thud) * env * 0.7
+    save("sfx_pickup_bad.wav", bad)
+
+
 def write_fish_jump():
     """물고기를 낚아 올릴 때 — 첨벙 물소리, 위로 튀는 '뿅' 음, 떨어지는 물방울."""
     import struct
@@ -1700,5 +1747,6 @@ if __name__ == "__main__":
     write_sfx()
     write_rustle()
     write_fish_jump()
+    write_pickup()
     write_tiptoe()
     write_bgm()
