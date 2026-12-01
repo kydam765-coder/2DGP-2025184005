@@ -485,6 +485,10 @@ class Game:
         if base not in os.sys.path:
             os.sys.path.insert(0, base)
         os.chdir(base)          # pico2d 는 상대 경로로 이미지를 읽는다
+        self.paused = False
+        self.pause_sel = 0
+        self.volume_steps = 10       # 사운드 조절 단계 (0~10)
+        self.sfx_base = {}
         self.sfx = {}
         self.snore_channel = None
         for name, vol in (("sfx_tiptoe", 35), ("sfx_step_run", 92), ("sfx_snore", 127),
@@ -492,7 +496,8 @@ class Game:
                           ("sfx_pickup_good", 70), ("sfx_pickup_bad", 70)):
             try:
                 w = load_wav(os.path.join("assets", name + ".wav"))
-                w.set_volume(vol)
+                self.sfx_base[name] = vol
+                w.set_volume(int(vol * self.master_volume()))
                 self.sfx[name] = w
             except Exception:
                 pass            # 사운드 장치가 없어도 게임은 돈다
@@ -501,7 +506,7 @@ class Game:
         for i in range(len(MAPS)):
             try:
                 m = load_music(os.path.join("assets", "bgm_map%d.wav" % (i + 1)))
-                m.set_volume(36)
+                m.set_volume(int(36 * self.master_volume()))
                 self.bgm[i] = m
             except Exception:
                 pass
@@ -512,13 +517,50 @@ class Game:
         if opening and os.path.exists(os.path.join("assets", "opening", "f00000.jpg")):
             self._start_opening()
 
+    def master_volume(self):
+        return self.volume_steps / 10.0
+
+    def _apply_volume(self):
+        for name, w in self.sfx.items():
+            w.set_volume(int(self.sfx_base.get(name, 64) * self.master_volume()))
+        for m in self.bgm.values():
+            m.set_volume(int(36 * self.master_volume()))
+
+    def _update_pause(self, press, menu_move):
+        """일시정지 메뉴: W/S로 고르고, E로 실행, 사운드 조절은 A/D로 바꾼다."""
+        if "menu_up" in press:
+            self.pause_sel = (self.pause_sel - 1) % 3
+        if "menu_down" in press:
+            self.pause_sel = (self.pause_sel + 1) % 3
+        if menu_move and self.pause_sel == 2:
+            self.volume_steps = max(0, min(10, self.volume_steps + menu_move))
+            self._apply_volume()
+        if "collect" in press:
+            if self.pause_sel == 0:
+                self.paused = False
+            elif self.pause_sel == 1:
+                self.paused = False
+                self.reset()
+
+    def render_pause(self):
+        self.img("pause_overlay.png").draw(W / 2, H / 2, W, H)
+        self.img("pause_panel.png").draw(W / 2, H / 2, 460, 360)
+        for i, (key, y) in enumerate((("resume", 400), ("restart", 330), ("sound", 260))):
+            suffix = "_sel" if i == self.pause_sel else ""
+            self.img("pause_btn_%s%s.png" % (key, suffix)).draw(W / 2, y, 340, 60)
+        for i in range(10):
+            x0 = 473 + i * 34
+            col = (233, 166, 63) if i < self.volume_steps else (58, 70, 62)
+            draw_rectangle(x0, 180, x0 + 28, 200, *col, filled=True)
+        self.img("pause_hint.png").draw(W / 2, 140, 460, 40)
+
     def _start_opening(self):
         """처음 실행할 때 동굴 오프닝을 보여준다 (프레임은 JPEG, 소리는 WAV)."""
         self.state = "opening"
         self.opening_t = 0.0
         try:
             w = load_wav(os.path.join("assets", "opening", "opening_audio.wav"))
-            w.set_volume(90)
+            w.set_volume(int(90 * self.master_volume()))
             self.opening_ch = Mix_PlayChannel(-1, w.wav, 0)
             self.opening_wav = w
         except Exception:
@@ -1299,6 +1341,13 @@ class Game:
     # ---------------------------------------------------------- update
     def update(self, dt, hold=frozenset(), press=frozenset(), typed="",
                menu_move=0):
+        if "pause" in press:
+            self.paused = not self.paused
+            self.pause_sel = 0
+            return
+        if self.paused:
+            self._update_pause(press, menu_move)
+            return
         self.time += dt
         if "restart" in press:
             self.reset()

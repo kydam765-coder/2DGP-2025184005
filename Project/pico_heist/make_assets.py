@@ -955,6 +955,46 @@ def order_button():
     return im
 
 
+def pause_overlay():
+    """일시정지 때 게임 화면 위에 까는 어두운 막."""
+    return Image.new("RGBA", (1280, 720), (6, 12, 10, 160))
+
+
+def pause_panel():
+    """일시정지 메뉴 판."""
+    im = Image.new("RGBA", (460, 360), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle([2, 2, 457, 357], 18, fill=(8, 18, 16, 240),
+                        outline=AMBER + (255,), width=3)
+    text(d, (230, 26), "일시 정지", 30, AMBER + (255,), anchor="ma")
+    d.line([60, 78, 400, 78], fill=AMBER + (120,), width=1)
+    return im
+
+
+def pause_button(key, label, selected=False):
+    """일시정지 메뉴 버튼 — 선택된 버튼은 호박색으로 채운다."""
+    im = Image.new("RGBA", (340, 60), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    if selected:
+        d.rounded_rectangle([3, 3, 336, 56], 12, fill=AMBER + (245,),
+                            outline=(255, 226, 164, 255), width=3)
+        color = (26, 36, 26, 255)
+    else:
+        d.rounded_rectangle([3, 3, 336, 56], 12, fill=(34, 44, 38, 255),
+                            outline=MUTED + (200,), width=2)
+        color = CREAM + (255,)
+    text(d, (170, 30), label, 24, color, anchor="mm")
+    return im
+
+
+def pause_hint():
+    im = Image.new("RGBA", (460, 40), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    text(d, (230, 20), "W/S 선택 · E 확인 · A/D 음량 조절", 16, MUTED + (255,),
+         anchor="mm", bold=False)
+    return im
+
+
 def opening_skip_hint():
     """오프닝 오른쪽 아래의 건너뛰기 안내 — E 키 표시."""
     im = Image.new("RGBA", (220, 44), (0, 0, 0, 0))
@@ -1356,6 +1396,12 @@ def build_all():
         save(order_count(n), f"order_count_{n}.png")
     save(talk_bubble_pico(), "bubble_talk_pico.png")
     save(opening_skip_hint(), "hud_opening_skip.png")
+    save(pause_overlay(), "pause_overlay.png")
+    save(pause_panel(), "pause_panel.png")
+    for key, label in (("resume", "계속 실행"), ("restart", "다시 실행"), ("sound", "사운드 조절")):
+        save(pause_button(key, label, False), f"pause_btn_{key}.png")
+        save(pause_button(key, label, True), f"pause_btn_{key}_sel.png")
+    save(pause_hint(), "pause_hint.png")
     save(talk_bubble_cook(), "bubble_talk_cook.png")
     for n in (0, 1, 2):
         save(order_cook(n), f"order_cook_{n}.png")
