@@ -1483,6 +1483,36 @@ def write_rustle():
     print("sfx saved -> sfx_rustle.wav")
 
 
+def write_tiptoe():
+    """살금살금 걷는 소리 — 풀이나 천이 살짝 스치는 '사삭' 소리에 발끝·뒤꿈치의 작은 닿음."""
+    import struct
+    import wave
+
+    sr = 22050
+    dur = 0.2
+    n = int(sr * dur)
+    rnd = random.Random(3)
+    lp, out = 0.0, []
+    for i in range(n):
+        t = i / sr
+        nz = rnd.uniform(-1.0, 1.0)
+        lp += 0.25 * (nz - lp)
+        hi = nz - lp
+        e1 = math.exp(-((t - 0.0) / 0.012) ** 2) * 0.25
+        e2 = math.exp(-((t - 0.09) / 0.014) ** 2) * 0.12
+        swish = math.sin(math.pi * min(1.0, t / dur)) ** 2 * 0.5
+        v = (hi * swish * 0.5 + hi * (e1 + e2) * 0.6) * 0.35
+        out.append(max(-1.0, min(1.0, v)))
+    data = b"".join(struct.pack("<h", int(v * 32767)) for v in out)
+    w = wave.open(os.path.join(OUT, "sfx_tiptoe.wav"), "wb")
+    w.setnchannels(1)
+    w.setsampwidth(2)
+    w.setframerate(sr)
+    w.writeframes(data)
+    w.close()
+    print("sfx saved -> sfx_tiptoe.wav")
+
+
 def write_fish_jump():
     """물고기를 낚아 올릴 때 — 첨벙 물소리, 위로 튀는 '뿅' 음, 떨어지는 물방울."""
     import struct
@@ -1673,4 +1703,5 @@ if __name__ == "__main__":
     write_sfx()
     write_rustle()
     write_fish_jump()
+    write_tiptoe()
     write_bgm()

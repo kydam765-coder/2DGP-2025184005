@@ -479,7 +479,7 @@ class Game:
         os.chdir(base)          # pico2d 는 상대 경로로 이미지를 읽는다
         self.sfx = {}
         self.snore_channel = None
-        for name, vol in (("sfx_step_walk", 46), ("sfx_step_run", 92), ("sfx_snore", 40),
+        for name, vol in (("sfx_tiptoe", 70), ("sfx_step_run", 92), ("sfx_snore", 40),
                           ("sfx_rustle", 60), ("sfx_fish_jump", 80)):
             try:
                 w = load_wav(os.path.join("assets", name + ".wav"))
@@ -1454,7 +1454,7 @@ class Game:
             stride = STRIDE_RUN if p.sprinting else STRIDE_WALK
             if self.step_acc >= stride:
                 self.step_acc -= stride
-                w = self.sfx.get("sfx_step_run" if p.sprinting else "sfx_step_walk")
+                w = self.sfx.get("sfx_step_run" if p.sprinting else "sfx_tiptoe")
                 if w is not None:
                     try:
                         w.play()
