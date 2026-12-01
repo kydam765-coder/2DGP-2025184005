@@ -1453,7 +1453,152 @@ def write_sfx():
     print("sfx saved ->", OUT)
 
 
+def _osc(kind, f, t):
+    x = 2 * math.pi * f * t
+    if kind == "sine":
+        return math.sin(x)
+    if kind == "tri":
+        return 2 / math.pi * math.asin(math.sin(x))
+    if kind == "square":
+        return sum(math.sin(k * x) / k for k in (1, 3, 5, 7)) * 4 / math.pi
+    if kind == "saw":
+        return sum((-1) ** (k + 1) * math.sin(k * x) / k for k in range(1, 7)) * 2 / math.pi
+    if kind == "string":
+        xv = x - f * 0.006 / 5.5 * math.cos(2 * math.pi * 5.5 * t)
+        return sum(math.sin(k * xv) / k ** 1.6 for k in range(1, 9)) * 0.6
+    return 0.0
+
+
+def _midi(m):
+    return 440.0 * 2 ** ((m - 69) / 12.0)
+
+
+def write_bgm():
+    """맵별 BGM 3곡 — 외부 파일 없이 합성한 30초~1분 루프. 끝과 시작이 이어지도록 원형 버퍼에 쓴다."""
+    import struct
+    import wave
+
+    sr = 22050
+
+    def render(bars, bar_len, add_parts):
+        total = bars * bar_len
+        N = int(total * sr)
+        buf = [0.0] * N
+
+        def note(t0, length, f, kind, vol, attack=0.01, decay=0.25):
+            start = int(t0 * sr)
+            for k in range(int(length * sr)):
+                tt = k / sr
+                val = _osc(kind, f, tt) * vol * min(1.0, tt / attack) * math.exp(-tt / decay)
+                buf[(start + k) % N] += val
+
+        def noise_hit(t0, length, vol, decay, seed):
+            rnd = random.Random(seed)
+            start = int(t0 * sr)
+            for k in range(int(length * sr)):
+                tt = k / sr
+                buf[(start + k) % N] += rnd.uniform(-1, 1) * vol * math.exp(-tt / decay)
+
+        def kick(t0, vol):
+            start = int(t0 * sr)
+            for k in range(int(0.18 * sr)):
+                tt = k / sr
+                f = 120 * math.exp(-tt * 18) + 40
+                buf[(start + k) % N] += math.sin(2 * math.pi * f * tt) * vol * math.exp(-tt / 0.07)
+
+        add_parts(bars, bar_len, note, noise_hit, kick, buf, N)
+        peak = max(1e-9, max(abs(v) for v in buf))
+        scale = 0.72 / peak
+        return [max(-1.0, min(1.0, v * scale)) for v in buf]
+
+    def save(name, samples):
+        data = b"".join(struct.pack("<h", int(v * 32767)) for v in samples)
+        w = wave.open(os.path.join(OUT, name), "wb")
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(sr)
+        w.writeframes(data)
+        w.close()
+        print("bgm saved ->", name)
+
+    # 코드 (주 음 MIDI, 3화음)
+    TRIADS = {"C": (60, 64, 67), "Am": (57, 60, 64), "F": (53, 57, 60), "G": (55, 59, 62),
+              "Dm": (50, 53, 57), "E": (52, 56, 59)}
+    ROOTS = {"C": 36, "Am": 33, "F": 41, "G": 43, "Dm": 38, "E": 40}
+
+    def map1(bars, B, note, noise_hit, kick, buf, N):
+        """숲속 — 잔잔하고 설레는 느낌. 따뜻한 패드, 부드러운 벨 멜로디, 가벼운 심장 박동."""
+        prog = ["C", "Am", "F", "G"] * (bars // 4)
+        rnd = random.Random(61)
+        for b, ch in enumerate(prog):
+            t = b * B
+            tri = TRIADS[ch]
+            for m in tri:
+                f = _midi(m - 12)
+                note(t, B + 0.6, f, "sine", 0.06, 0.6, 1.0)
+                note(t, B + 0.6, f * 1.003, "sine", 0.04, 0.6, 1.0)
+            for j in range(4):
+                if j % 2 == 0:
+                    note(t + j * B / 4, 0.5, _midi(ROOTS[ch] + 12), "tri", 0.12, 0.02, 0.35)
+            melody = (tri[2] + 12, tri[1] + 12, tri[0] + 12, tri[1] + 12) if ch != "C" else (71, 67, 64, 67)
+            for j, m in enumerate(melody):
+                note(t + j * B / 4, 1.1, _midi(m - 12), "string", 0.10, 0.14, 1.0)
+            for j in range(8):
+                if rnd.random() < 0.5:
+                    note(t + j * B / 8, 0.25, _midi(tri[j % 3] + 24), "sine", 0.03, 0.01, 0.12)
+            kick(t, 0.22)
+
+    def map2(bars, B, note, noise_hit, kick, buf, N):
+        """호숫가 — 잔잔한 패드와 느린 음, 물결 소리와 물방울."""
+        prog = ["C", "Am", "F", "G"] * (bars // 4)
+        rnd = random.Random(44)
+        for b, ch in enumerate(prog):
+            t = b * B
+            for m in TRIADS[ch]:
+                f = _midi(m - 12)
+                note(t, B + 0.8, f, "sine", 0.07, 0.5, 1.2)
+                note(t, B + 0.8, f * 1.004, "sine", 0.05, 0.5, 1.2)
+            for j in range(4):
+                note(t + j * B / 4, 1.0, _midi(TRIADS[ch][j % 3] + 12), "sine", 0.09, 0.02, 0.8)
+        t = 0.0
+        while t < bars * B:
+            note(t, 0.09, 1200 + rnd.uniform(0, 800), "sine", 0.05, 0.005, 0.03)
+            t += 0.5 + rnd.uniform(0.0, 0.9)
+        lp = 0.0
+        rnd2 = random.Random(45)
+        for i in range(N):
+            lp += 0.10 * (rnd2.uniform(-1, 1) - lp)
+            swell = 0.5 + 0.5 * math.sin(2 * math.pi * i / sr / 7.5)
+            buf[i] += lp * swell * 0.22
+
+    def map3(bars, B, note, noise_hit, kick, buf, N):
+        """야간 축제 — 밤 분위기의 어두운 파티. 단조 화음, 낮은 브라스, 느린 박수와 탬버린."""
+        prog = ["Am", "F", "Dm", "E"] * (bars // 4)
+        e = B / 8
+        pattern = (0, 2, 1, 2, 0, 1, 2, 1)
+        for b, ch in enumerate(prog):
+            t = b * B
+            tri = TRIADS[ch]
+            root = ROOTS[ch]
+            note(t, 0.3, _midi(root), "square", 0.16, 0.005, 0.14)
+            note(t + 4 * e, 0.3, _midi(root), "square", 0.16, 0.005, 0.14)
+            note(t + 2 * e, 0.2, _midi(root + 7), "saw", 0.09, 0.005, 0.10)
+            note(t + 6 * e, 0.2, _midi(root + 7), "saw", 0.09, 0.005, 0.10)
+            for i in range(8):
+                note(t + i * e, e * 1.2, _midi(tri[pattern[i]] - 12), "saw", 0.08, 0.02, 0.22)
+                noise_hit(t + i * e, 0.02, 0.03, 0.008, b * 8 + i + 100)
+            for beat in (2, 6):
+                noise_hit(t + beat * e, 0.05, 0.10, 0.02, b * 8 + beat + 200)
+            kick(t, 0.35)
+
+    bars = 16
+    save("bgm_map1.wav", render(bars, 60 / 96 * 4, map1))
+    save("bgm_map2.wav", render(bars, 60 / 84 * 4, map2))
+    save("bgm_map3.wav", render(bars, 60 / 116 * 4, map3))
+
+
 if __name__ == "__main__":
     A.build_all()
     build_all()
     write_sfx()
+    write_bgm()

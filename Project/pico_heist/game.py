@@ -9,7 +9,7 @@ import os
 import random
 
 from pico2d import (Mix_HaltChannel, Mix_PlayChannel, clear_canvas, draw_line,
-                    draw_rectangle, load_image, load_wav)
+                    draw_rectangle, load_image, load_music, load_wav)
 
 from maps import MAPS
 
@@ -486,6 +486,15 @@ class Game:
                 self.sfx[name] = w
             except Exception:
                 pass            # 사운드 장치가 없어도 게임은 돈다
+        self.bgm = {}
+        self.bgm_now = None
+        for i in range(len(MAPS)):
+            try:
+                m = load_music(os.path.join("assets", "bgm_map%d.wav" % (i + 1)))
+                m.set_volume(36)
+                self.bgm[i] = m
+            except Exception:
+                pass
         self.reset()
 
     # ---------------------------------------------------------- assets
@@ -533,10 +542,20 @@ class Game:
             n_rotten = max(0, len(pool) - target)
             self.rotten.update(rng.sample(pool, min(n_rotten, len(pool))))
 
+    def _play_bgm(self, i):
+        """맵이 바뀔 때만 그 맵의 BGM으로 바꾼다. 텐트에 드나들 때는 같은 맵이라 그대로 둔다."""
+        if i == self.bgm_now:
+            return
+        m = self.bgm.get(i)
+        if m is not None:
+            m.repeat_play()
+            self.bgm_now = i
+
     def load_map(self, i):
         d = MAPS[i]
         self.map = d
         self.scene = d
+        self._play_bgm(i)
         self.in_tent = False
         self.tent = None
         # 심야 푸드트럭 주문 상태 — 트럭 안으로 들어가지 않는다.
