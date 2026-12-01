@@ -1653,21 +1653,25 @@ class Game:
         draw_rectangle(638, 526, 642, 560, 250, 246, 236, filled=True)
 
     def draw_order_view(self):
-        """1인칭 주문 화면 — 메뉴판 → 주문하기 → 카운트 → 글자 입력 → 조리 → 셔플 → 선택."""
+        """1인칭 주문 화면 — 큰 메뉴판 → 작은 메뉴판 + 카운트 → 입력 → 조리 → 셔플 → 선택."""
         self.img("order_view.png").draw_to_origin(0, 0)
-        # 사장님 왼쪽 메뉴판 — 영어 단어와 한글 뜻이 함께 그려져 있다.
-        self.img("menu_board_%s.png" % self.menu_word().lower()).draw_to_origin(224, 212)
+        word = self.menu_word().lower()
         if self.order_stage == "menu":
-            self.img("order_button.png").draw(W / 2, 430, 280, 70)
-        elif self.order_stage == "countdown":
-            n = max(1, int(math.ceil(self.order_countdown)))
-            self.img("order_count_%d.png" % n).draw(W / 2, 430, 220, 130)
-        elif self.order_stage == "typing":
-            self.draw_order_hud()
-        elif self.order_stage == "cooking":
-            self.draw_order_cooking()
-        elif self.order_stage in ("shuffle", "pick"):
-            self.draw_order_plates()
+            # 사장님과 마주친 순간에는 메뉴판을 화면 가운데 크게 보여준다.
+            self.img("menu_board_big_%s.png" % word).draw_to_origin(360, 34)
+            self.img("order_button.png").draw(W / 2, 518, 300, 74)
+        else:
+            # 메뉴를 고른 뒤에는 원래 있던 왼쪽 자리에 작게 남긴다.
+            self.img("menu_board_%s.png" % word).draw_to_origin(224, 212)
+            if self.order_stage == "countdown":
+                n = max(1, int(math.ceil(self.order_countdown)))
+                self.img("order_count_%d.png" % n).draw(W / 2, 330, 440, 300)
+            elif self.order_stage == "typing":
+                self.draw_order_hud()
+            elif self.order_stage == "cooking":
+                self.draw_order_cooking()
+            elif self.order_stage in ("shuffle", "pick"):
+                self.draw_order_plates()
         if self.toast_timer > 0:
             t = self.toast_timer / 1.1
             names = {"bad": "hud_toast_bad.png", "boat": "hud_toast_boat.png",

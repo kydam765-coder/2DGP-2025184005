@@ -900,7 +900,7 @@ ORDER_MENU = (
 
 
 def menu_board(word, meaning, index):
-    """1인칭 화면 왼쪽 메뉴판 — 영어 단어 아래에 한글 뜻을 적는다."""
+    """선택 후 왼쪽에 작게 남는 메뉴판 — 영어 단어 아래에 한글 뜻을 적는다."""
     im = Image.new("RGBA", (164, 136), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     d.rounded_rectangle([2, 2, 161, 133], 8, fill=(34, 44, 38, 255),
@@ -912,6 +912,38 @@ def menu_board(word, meaning, index):
     d.line([18, 70, 146, 70], fill=AMBER + (120,), width=1)
     text(d, (82, 84), meaning, 13, CREAM + (255,), anchor="ma")
     text(d, (82, 112), "A/D 로 선택", 11, MUTED + (255,), anchor="ma")
+    return im
+
+
+def menu_board_big(selected=0):
+    """사장님과 마주쳤을 때 화면 가운데 크게 뜨는 메뉴판 — 세 메뉴를 한눈에."""
+    w, h = 560, 440
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle([3, 3, w - 4, h - 4], 18, fill=(22, 30, 26, 250),
+                        outline=AMBER + (255,), width=5)
+    d.rounded_rectangle([18, 16, w - 19, 62], 10, fill=(44, 58, 48, 255))
+    text(d, (w // 2, 22), "오늘의 메뉴", 26, AMBER + (255,), anchor="ma")
+    text(d, (w // 2, 68), "A/D 또는 ←/→ 로 선택", 15,
+         MUTED + (255,), anchor="ma", bold=False)
+    rows = [92, 192, 292]
+    for i, (word, meaning) in enumerate(ORDER_MENU):
+        y = rows[i]
+        on = i == selected
+        d.rounded_rectangle([28, y, w - 28, y + 86], 12,
+                            fill=(58, 74, 58, 255) if on else (30, 40, 34, 255),
+                            outline=AMBER + (255,) if on else (76, 92, 76, 255),
+                            width=3 if on else 2)
+        if on:
+            d.rounded_rectangle([40, y + 14, 52, y + 72], 6, fill=AMBER + (255,))
+        text(d, (66, y + 8), word, 34 if len(word) <= 7 else 30,
+             AMBER + (255,) if on else CREAM + (255,), bold=True)
+        text(d, (66, y + 52), meaning, 18,
+             CREAM + (255,) if on else MUTED + (255,), bold=False)
+        text(d, (w - 52, y + 30), str(i + 1), 30,
+             AMBER + (255,) if on else MUTED + (255,), anchor="ma")
+    text(d, (w // 2, h - 26), "E 로 이 메뉴 주문하기", 14,
+         MUTED + (255,), anchor="ma", bold=False)
     return im
 
 
@@ -927,14 +959,18 @@ def order_button():
 
 
 def order_count(n):
-    """메뉴 확정 후 3→2→1 카운트."""
-    im = Image.new("RGBA", (220, 130), (0, 0, 0, 0))
+    """메뉴 확정 후 3→2→1 카운트 — 화면 가운데 크게, 입력 준비를 알린다."""
+    im = Image.new("RGBA", (440, 300), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    d.rounded_rectangle([2, 2, 217, 127], 14, fill=(8, 18, 16, 230),
-                        outline=AMBER + (235,), width=3)
-    text(d, (110, 8), "메뉴 확정!", 14, CREAM + (255,), anchor="ma")
-    text(d, (110, 26), str(n), 64, AMBER + (255,), anchor="ma", stroke=2)
-    text(d, (110, 106), "글자 입력 준비", 13, CREAM + (255,), anchor="ma")
+    d.rounded_rectangle([3, 3, 436, 296], 20, fill=(8, 18, 16, 238),
+                        outline=AMBER + (255,), width=4)
+    text(d, (220, 14), "메뉴 확정!", 24, CREAM + (255,), anchor="ma")
+    text(d, (220, 48), str(n), 118, AMBER + (255,), anchor="ma", stroke=3)
+    d.line([60, 194, 380, 194], fill=AMBER + (120,), width=2)
+    text(d, (220, 206), "글자 입력 준비", 30, CREAM + (255,), anchor="ma",
+         stroke=1)
+    text(d, (220, 254), "곧 입력이 시작됩니다", 17, MUTED + (255,),
+         anchor="ma", bold=False)
     return im
 
 
@@ -1280,6 +1316,7 @@ def build_all():
     order_view().convert("RGB").save(os.path.join(OUT, "order_view.png"))
     for i, (word, meaning) in enumerate(ORDER_MENU, 1):
         save(menu_board(word, meaning, i), f"menu_board_{word.lower()}.png")
+        save(menu_board_big(i - 1), f"menu_board_big_{word.lower()}.png")
         for n in range(len(word) + 1):
             save(order_hud(word, n), f"hud_order_{word.lower()}_{n}.png")
     save(order_button(), "order_button.png")
