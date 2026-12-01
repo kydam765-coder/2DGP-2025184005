@@ -80,6 +80,11 @@ ORDER_CUT_GAUGE = 30.0      # 새치기(사이드 규칙) 시 추가 상승
 ORDER_COOLDOWN = 0.8        # 실패 후 다시 주문할 수 있는 시간
 ORDER_NOISE = 6.0           # 주문 성공 시 퍼지는 작은 소음
 
+# ---- 오프닝 (동굴에서 깨어나 밖으로 나오는 영상, assets/opening 의 JPEG 프레임)
+OPENING_FPS = 24
+OPENING_FRAMES = 470
+OPENING_DUR = OPENING_FRAMES / OPENING_FPS
+
 # ---- 썩은 음식
 GOOD_OUTDOOR = 2        # 1·2번 맵의 야외 정상 음식 수
 GOOD_OUTDOOR_BY_MAP = (2, 2, 1)
@@ -470,7 +475,7 @@ class Food:
 
 
 class Game:
-    def __init__(self, seed=None):
+    def __init__(self, seed=None, opening=False):
         self.seed = seed            # 테스트에서 썩은 음식 배치를 고정할 수 있다
         self.images = {}
         base = os.path.dirname(os.path.abspath(__file__))
@@ -498,6 +503,37 @@ class Game:
             except Exception:
                 pass
         self.reset()
+        self.opening_t = 0.0
+        self.opening_ch = None
+        self.opening_frame = (-1, None)
+        if opening and os.path.exists(os.path.join("assets", "opening", "f00000.jpg")):
+            self._start_opening()
+
+    def _start_opening(self):
+        """처음 실행할 때 동굴 오프닝을 보여준다 (프레임은 JPEG, 소리는 WAV)."""
+        self.state = "opening"
+        self.opening_t = 0.0
+        try:
+            w = load_wav(os.path.join("assets", "opening", "opening_audio.wav"))
+            w.set_volume(90)
+            self.opening_ch = Mix_PlayChannel(-1, w.wav, 0)
+            self.opening_wav = w
+        except Exception:
+            self.opening_ch = None
+
+    def _end_opening(self):
+        if self.opening_ch is not None:
+            Mix_HaltChannel(self.opening_ch)
+            self.opening_ch = None
+        self.opening_frame = (-1, None)
+        self.state = "intro"
+        self.timer = 2.2
+
+    def _draw_opening(self):
+        idx = min(OPENING_FRAMES - 1, int(self.opening_t * OPENING_FPS))
+        if self.opening_frame[0] != idx:
+            self.opening_frame = (idx, load_image(os.path.join("assets", "opening", "f%05d.jpg" % idx)))
+        self.opening_frame[1].draw(W / 2, H / 2, W, H)
 
     # ---------------------------------------------------------- assets
     def img(self, name):
@@ -1247,6 +1283,11 @@ class Game:
         if self.toast_timer > 0:
             self.toast_timer = max(0.0, self.toast_timer - dt)
 
+        if self.state == "opening":
+            self.opening_t += dt
+            if self.opening_t >= OPENING_DUR or "collect" in press:
+                self._end_opening()
+            return
         if self.state == "intro":
             self.timer -= dt
             if self.timer <= 0:
@@ -1575,6 +1616,9 @@ class Game:
     # ---------------------------------------------------------- render
     def render(self):
         clear_canvas()
+        if self.state == "opening":
+            self._draw_opening()
+            return
         if self.order_active:
             self.draw_order_view()
             return

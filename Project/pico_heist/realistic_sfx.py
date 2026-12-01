@@ -1,0 +1,180 @@
+# -*- coding: utf-8 -*-
+"""하품·꼬르륵 소리 (사실적인 합성). 성대 울림(톱니파) + 입 모양 공명(밴드패스) + 숨소리."""
+import math
+import random
+import struct
+import wave
+
+SR = 22050
+OUT = r"C:\Users\kydam\AppData\Local\Temp\opencode\preview"
+
+
+def smooth(x):
+    x = max(0.0, min(1.0, x))
+    return x * x * (3 - 2 * x)
+
+
+class BandPass:
+    def __init__(self):
+        self.x1 = self.x2 = self.y1 = self.y2 = 0.0
+        self.b0 = self.b2 = self.a1 = self.a2 = 0.0
+
+    def set(self, f, q):
+        f = max(40.0, min(SR * 0.45, f))
+        w0 = 2 * math.pi * f / SR
+        alpha = math.sin(w0) / (2 * q)
+        a0 = 1 + alpha
+        self.b0 = alpha / a0
+        self.b2 = -alpha / a0
+        self.a1 = -2 * math.cos(w0) / a0
+        self.a2 = (1 - alpha) / a0
+
+    def run(self, x):
+        y = self.b0 * x + self.b2 * self.x2 - self.a1 * self.y1 - self.a2 * self.y2
+        self.x2, self.x1 = self.x1, x
+        self.y2, self.y1 = self.y1, y
+        return y
+
+
+def voice(n, pitch, formants, env, seed):
+    """사람 목소리 흉내: 톱니파 성대음을 세 개의 입 모양 공명(F1~F3)에 통과시킨다."""
+    rnd = random.Random(seed)
+    filters = [BandPass() for _ in range(3)]
+    gains = (1.0, 0.55, 0.25)
+    qs = (6.0, 9.0, 12.0)
+    phase = 0.0
+    jit = 0.0
+    out = [0.0] * n
+    for i in range(n):
+        t = i / SR
+        p = i / n
+        if i % 64 == 0:
+            fs = formants(p, t)
+            for j, filt in enumerate(filters):
+                filt.set(fs[j], qs[j])
+        jit += 0.02 * (rnd.uniform(-1, 1) - jit)
+        f0 = pitch(p) * (1 + 0.015 * math.sin(2 * math.pi * 5.2 * t) + 0.01 * jit)
+        phase += 2 * math.pi * f0 / SR
+        src = 0.0
+        for k in range(1, 22):
+            src += math.sin(k * phase) / k
+        src *= 0.3
+        y = 0.0
+        for j, filt in enumerate(filters):
+            y += gains[j] * filt.run(src)
+        out[i] = y * env(p, t)
+    return out
+
+
+def breath(n, env, center, q, seed):
+    """숨소리(잡음) — 입 안 공기가 지나가는 소리."""
+    rnd = random.Random(seed)
+    filt = BandPass()
+    out = [0.0] * n
+    for i in range(n):
+        t = i / SR
+        p = i / n
+        if i % 64 == 0:
+            filt.set(center(p, t), q)
+        out[i] = filt.run(rnd.uniform(-1, 1)) * env(p, t)
+    return out
+
+
+def mix_into(track, samples, at, vol):
+    s = int(at * SR)
+    for i, v in enumerate(samples):
+        if s + i < len(track):
+            track[s + i] += v * vol
+
+
+def normalize(samples, peak=0.85):
+    m = max(1e-9, max(abs(v) for v in samples))
+    return [v / m * peak for v in samples]
+
+
+def save(name, samples):
+    data = b"".join(struct.pack("<h", int(max(-1, min(1, v)) * 32767)) for v in samples)
+    w = wave.open(OUT + "\\" + name, "wb")
+    w.setnchannels(1)
+    w.setsampwidth(2)
+    w.setframerate(SR)
+    w.writeframes(data)
+    w.close()
+
+
+def make_yawn():
+    dur = 2.8
+    n = int(dur * SR)
+
+    def v_env(p, t):
+        # 숨을 들이마시는 소리 없이, 바로 목소리로 "하아~" 하고 길게 내쉰다
+        a = smooth(t / 0.12)
+        a *= 1.0 - smooth((t - 1.7) / 1.1)
+        return a * (0.92 + 0.08 * math.sin(2 * math.pi * 4.5 * t))
+
+    def pitch(p):
+        return 170 - 70 * p
+
+    def formants(p, t):
+        open_ = smooth(t / 0.9)
+        return (430 + 330 * open_, 980 + 280 * open_, 2550 + 120 * open_)
+
+    def b_env(p, t):
+        # 끝에서 숨이 빠져나가는 소리만 약하게 섞는다
+        return 0.35 * smooth((t - 1.4) / 0.4) * (1 - smooth((t - 1.9) / 0.9))
+
+    def b_center(p, t):
+        return 1400
+
+    v = voice(n, pitch, formants, v_env, 3)
+    return normalize([x * 0.85 for x in v], 0.8)
+
+
+def make_gurgle():
+    """꼬르르르르르륵 — 끊기지 않고 길게 굴러가는 배 울림. 혀가 떨리는 듯한 잔떨림 + 기포."""
+    dur = 3.2
+    n = int(dur * SR)
+    rnd = random.Random(9)
+
+    def env(t):
+        a = smooth(t / 0.1) * (1 - smooth((t - 2.7) / 0.5))
+        trill = 0.85 + 0.15 * math.sin(2 * math.pi * 19 * t)
+        return a * trill
+
+    out = [0.0] * n
+    phase = 0.0
+    filt = BandPass()
+    filt.set(260, 2.2)
+    amp = 0.0
+    for i in range(n):
+        t = i / SR
+        if i % 64 == 0:
+            filt.set(250 + 40 * math.sin(2 * math.pi * 0.7 * t), 2.2)
+        if i % 441 == 0:
+            amp = rnd.uniform(0.55, 1.0)
+        f = 190 - 100 * (t / dur) ** 0.8
+        phase += 2 * math.pi * f / SR
+        e = env(t)
+        g = filt.run(rnd.uniform(-1, 1)) * e * amp * 1.3
+        tone = (math.sin(phase) + 0.4 * math.sin(2 * phase)) * e
+        out[i] = g + tone * 0.3
+    for _ in range(40):
+        at = rnd.uniform(0.05, dur - 0.3)
+        f0 = rnd.uniform(300, 560)
+        start = int(at * SR)
+        bl = int(0.04 * SR)
+        ph = 0.0
+        for k in range(bl):
+            if start + k >= n:
+                break
+            tt = k / SR
+            f = f0 * (1 - 0.4 * tt / 0.04)
+            ph += 2 * math.pi * f / SR
+            out[start + k] += math.sin(ph) * math.exp(-tt / 0.012) * 0.25
+    return normalize(out, 0.8)
+
+
+if __name__ == "__main__":
+    save("yawn_real.wav", make_yawn())
+    save("gurgle_real.wav", make_gurgle())
+    print("saved yawn_real.wav, gurgle_real.wav")

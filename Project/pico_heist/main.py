@@ -40,7 +40,7 @@ HOLDS = {"left", "right", "up", "down", "sprint", "collect"}
 def main():
     open_canvas(1280, 720)
     hide_lattice()
-    game = Game()
+    game = Game(opening=True)
 
     hold = set()
     press = set()
