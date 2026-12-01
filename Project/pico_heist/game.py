@@ -86,6 +86,7 @@ ORDER_NOISE = 6.0           # 주문 성공 시 퍼지는 작은 소음
 OPENING_FPS = 24
 OPENING_FRAMES = 470
 OPENING_DUR = OPENING_FRAMES / OPENING_FPS
+OPENING_SKIP_HINT_AT = 1.0   # 이 시간부터 화면 오른쪽 아래에 E 건너뛰기 안내를 보여준다
 
 # ---- 썩은 음식
 GOOD_OUTDOOR = 2        # 1·2번 맵의 야외 정상 음식 수
@@ -536,6 +537,8 @@ class Game:
         if self.opening_frame[0] != idx:
             self.opening_frame = (idx, load_image(os.path.join("assets", "opening", "f%05d.jpg" % idx)))
         self.opening_frame[1].draw(W / 2, H / 2, W, H)
+        if self.opening_t >= OPENING_SKIP_HINT_AT:
+            self.img("hud_opening_skip.png").draw_to_origin(W - 244, 24)
 
     # ---------------------------------------------------------- assets
     def img(self, name):

@@ -955,6 +955,18 @@ def order_button():
     return im
 
 
+def opening_skip_hint():
+    """오프닝 오른쪽 아래의 건너뛰기 안내 — E 키 표시."""
+    im = Image.new("RGBA", (220, 44), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle([2, 2, 217, 41], 12, fill=(8, 18, 16, 210),
+                        outline=AMBER + (220,), width=2)
+    d.rounded_rectangle([12, 10, 40, 34], 6, fill=AMBER + (245,))
+    text(d, (26, 22), "E", 16, (26, 36, 26, 255), anchor="mm")
+    text(d, (52, 22), "건너뛰기", 18, CREAM + (255,), anchor="lm")
+    return im
+
+
 def talk_bubble_pico():
     """피코의 말풍선 — 말은 잘 못하고 '으어어..'만 낸다."""
     im = Image.new("RGBA", (440, 100), (0, 0, 0, 0))
@@ -1343,6 +1355,7 @@ def build_all():
     for n in (1, 2, 3):
         save(order_count(n), f"order_count_{n}.png")
     save(talk_bubble_pico(), "bubble_talk_pico.png")
+    save(opening_skip_hint(), "hud_opening_skip.png")
     save(talk_bubble_cook(), "bubble_talk_cook.png")
     for n in (0, 1, 2):
         save(order_cook(n), f"order_cook_{n}.png")
