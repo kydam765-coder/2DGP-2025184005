@@ -783,13 +783,18 @@ class Game:
         self.noise = 0.0
         self.step_acc = 0.0
 
+    def _mark_taken(self):
+        """이미 주운 음식(정상·썩은 음식 모두)은 맵을 다시 만들어도 사라진 채로 둔다."""
+        taken = self.collected | self.rotten_found
+        for f in self.foods:
+            if f.index in taken:
+                f.collected = True
+
     def exit_tent(self):
         self._snore(False)
         i = self.map_index
         self.load_map(i)
-        for f in self.foods:
-            if f.index in self.collected:
-                f.collected = True
+        self._mark_taken()
         ex, ey = self.map["tent_exit"]
         self.player.x, self.player.y = float(ex), float(ey)
         self.player.dir = "down"
@@ -1164,9 +1169,7 @@ class Game:
         self.fish_miss = False
         self.toast_kind = "spot"
         self.toast_timer = 1.1
-        for f in self.foods:
-            if f.index in self.collected:
-                f.collected = True
+        self._mark_taken()
 
     def leave_boat(self):
         """Q — 원래 부두에서 하선한다. 배는 부두 자리에 그대로 둔다."""
@@ -1187,9 +1190,7 @@ class Game:
         self.fish_hold = 0.0
         self.state = "playing"
         self.prompt_boat = False
-        for f in self.foods:
-            if f.index in self.collected:
-                f.collected = True
+        self._mark_taken()
 
     def clamp_to_boat(self):
         bx, by = self.boat["x"], self.boat["y"]
