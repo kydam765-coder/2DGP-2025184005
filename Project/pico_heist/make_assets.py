@@ -955,6 +955,29 @@ def order_button():
     return im
 
 
+def talk_bubble_pico():
+    """피코의 말풍선 — 말은 잘 못하고 '으어어..'만 낸다."""
+    im = Image.new("RGBA", (440, 100), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle([3, 3, 436, 76], 18, fill=(250, 246, 236, 255),
+                        outline=(40, 30, 26, 255), width=3)
+    d.polygon([(200, 74), (226, 74), (206, 96)], fill=(250, 246, 236, 255))
+    text(d, (220, 16), "으어어...으어어..", 28, (40, 30, 26, 255), anchor="ma")
+    return im
+
+
+def talk_bubble_cook():
+    """요리사의 속마음 말풍선 — 구름 모양 생각 풍선."""
+    im = Image.new("RGBA", (440, 110), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle([3, 3, 436, 80], 30, fill=(236, 232, 222, 255),
+                        outline=(120, 110, 100, 255), width=3)
+    d.ellipse([196, 82, 214, 100], fill=(236, 232, 222, 255), outline=(120, 110, 100, 255), width=2)
+    d.ellipse([206, 99, 218, 111], fill=(236, 232, 222, 255), outline=(120, 110, 100, 255), width=2)
+    text(d, (220, 22), "이상한 손님이네..", 28, (40, 30, 26, 255), anchor="ma")
+    return im
+
+
 def order_count(n):
     """메뉴 확정 후 3→2→1 카운트 — 화면 가운데 크게, 입력 준비를 알린다."""
     im = Image.new("RGBA", (440, 300), (0, 0, 0, 0))
@@ -1319,6 +1342,8 @@ def build_all():
     save(order_button(), "order_button.png")
     for n in (1, 2, 3):
         save(order_count(n), f"order_count_{n}.png")
+    save(talk_bubble_pico(), "bubble_talk_pico.png")
+    save(talk_bubble_cook(), "bubble_talk_cook.png")
     for n in (0, 1, 2):
         save(order_cook(n), f"order_cook_{n}.png")
     save(order_plate_empty(), "order_plate_empty.png")

@@ -67,6 +67,8 @@ MENU_ITEMS = (
     {"word": "BISQUE", "meaning": "비스크 수프"},
 )
 MENU_WORD = MENU_ITEMS[0]["word"]   # 기본 선택 메뉴 (이전 세이브 호환용)
+ORDER_TALK_TIME = 3.6       # 글자 입력 성공 후 피코 말풍선 → 요리사 속마음 말풍선 (조리 전)
+ORDER_TALK_PICO = 1.8       # 이 시간까지는 피코의 말풍선, 이후에는 요리사의 속마음
 ORDER_COUNTDOWN = 3.0       # 메뉴 확정 후 글자 입력 전 카운트
 ORDER_TIME = 2.5            # 오타 없이 입력해야 하는 제한 시간
 ORDER_COOK_TIME = 3.0       # 글자 입력 성공 후 조리·서빙·덮기 장면 전체 시간
@@ -598,8 +600,9 @@ class Game:
         self.tent = None
         # 심야 푸드트럭 주문 상태 — 트럭 안으로 들어가지 않는다.
         self.order_active = False
-        self.order_stage = "idle"      # idle/menu/countdown/typing/cooking/shuffle/pick
+        self.order_stage = "idle"      # idle/menu/talk/countdown/typing/cooking/shuffle/pick
         self.order_menu_index = 0
+        self.order_talk_t = 0.0
         self.order_countdown = 0.0
         self.order_typed = ""
         self.order_time = 0.0
@@ -830,9 +833,22 @@ class Game:
         self.order_typed = ""
         return True
 
+    def update_talk(self, dt):
+        """글자 입력 성공 후 피코가 메뉴를 말하고, 요리사가 속마음을 떠올린 뒤 조리를 시작한다."""
+        self.update_campers(dt)
+        for c in self.campers:
+            c.heard = False
+        if self.state != "playing" or self.chaser is not None:
+            self._close_order()
+            return
+        self.order_talk_t += dt
+        if self.order_talk_t >= ORDER_TALK_TIME:
+            self._start_cooking()
+
     def _close_order(self):
         self.order_active = False
         self.order_stage = "idle"
+        self.order_talk_t = 0.0
         self.order_countdown = 0.0
         self.order_typed = ""
         self.order_time = 0.0
@@ -860,11 +876,15 @@ class Game:
             self.begin_typing()
 
     def begin_cooking(self):
-        """1단계(글자 입력) 성공 후 요리사가 음식을 조리한다."""
-        self.order_stage = "cooking"
-        self.order_cook_timer = ORDER_COOK_TIME
+        """글자 입력 성공 후 피코의 대사와 요리사의 속마음을 먼저 보여준다."""
+        self.order_stage = "talk"
+        self.order_talk_t = 0.0
         self.order_typed = ""
         self.order_time = 0.0
+
+    def _start_cooking(self):
+        self.order_stage = "cooking"
+        self.order_cook_timer = ORDER_COOK_TIME
 
     def update_cooking(self, dt):
         self.update_campers(dt)
@@ -1317,6 +1337,8 @@ class Game:
                     self.move_menu(menu_move)
                 if "collect" in press:
                     self.confirm_menu()
+            elif self.order_stage == "talk":
+                self.update_talk(dt)
             elif self.order_stage == "countdown":
                 self.update_countdown(dt)
             elif self.order_stage == "typing":
@@ -1764,7 +1786,9 @@ class Game:
         else:
             # 메뉴를 고른 뒤에는 원래 있던 왼쪽 자리에 작게 남긴다.
             self.img("menu_board_%s.png" % word).draw_to_origin(224, 212)
-            if self.order_stage == "countdown":
+            if self.order_stage == "talk":
+                self.draw_order_talk()
+            elif self.order_stage == "countdown":
                 n = max(1, int(math.ceil(self.order_countdown)))
                 self.img("order_count_%d.png" % n).draw(W / 2, 330, 440, 300)
             elif self.order_stage == "typing":
@@ -1785,6 +1809,13 @@ class Game:
                      "wrong": "hud_toast_wrong.png"}
             name = names.get(self.toast_kind, "hud_toast.png")
             self.img(name).draw(W / 2, 130 + (1 - t) * 14, 180, 52)
+
+    def draw_order_talk(self):
+        """피코의 "으어어.." 말풍선 뒤에 요리사의 "이상한 손님이네.." 속마음 말풍선을 띄운다."""
+        if self.order_talk_t < ORDER_TALK_PICO:
+            self.img("bubble_talk_pico.png").draw(W / 2, 480, 440, 100)
+        else:
+            self.img("bubble_talk_cook.png").draw(W / 2, 250, 440, 110)
 
     def draw_order_cooking(self):
         """접시를 카운터 위에 놓고, 가운데 접시에 수프를 담아 보여준 뒤 덮는다."""
