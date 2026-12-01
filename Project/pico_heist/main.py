@@ -3,7 +3,7 @@
 
     python main.py
 
-WASD 이동  ·  E 음식 줍기/텐트 출입/배 위 낚시 홀드→초록 구간에서 떼기/푸드트럭 1인칭 주문  ·  푸드트럭: E 메뉴판 열기 → A/D·좌우로 메뉴 선택 → E 주문하기 → 3초 카운트 → 영문 글자 입력(감지 OFF)  ·  Q 낚싯배 타기·낚시터 하선  ·  X 수풀 앉기  ·  R 다시 시작  ·  ESC 종료
+WASD 이동  ·  E 음식 줍기/텐트 출입/배 위 낚시 홀드→초록 구간에서 떼기/푸드트럭 1인칭 주문  ·  푸드트럭: E 메뉴판 열기 → A/D·좌우로 메뉴 선택 → E 주문하기 → 3초 카운트 → 영문 글자 입력 → 조리 → 접시 3개 셔플 → A/D 선택·E 확인(감지 OFF)  ·  Q 낚싯배 타기·낚시터 하선  ·  X 수풀 앉기  ·  R 다시 시작  ·  ESC 종료
 """
 import pico2d
 from pico2d import (SDLK_a, SDLK_d, SDLK_e, SDLK_LEFT, SDLK_LSHIFT,
@@ -63,9 +63,9 @@ def main():
                         ch = LETTER_KEYS.get(e.key)
                         if ch is not None:
                             typed.append(ch)
-                    elif game.order_stage == "menu":
+                    elif game.order_stage in ("menu", "pick"):
                         if e.key == SDLK_e:
-                            press.add("collect")   # 주문하기 버튼
+                            press.add("collect")   # 주문하기/접시 선택
                         else:
                             mv = MENU_MOVE.get(e.key)
                             if mv is not None:

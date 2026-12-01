@@ -938,6 +938,88 @@ def order_count(n):
     return im
 
 
+def order_cook(frame=0):
+    """글자 입력 성공 후 요리사가 접시에 음식을 담는 1인칭 오버레이."""
+    im = Image.new("RGBA", (520, 170), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle([2, 2, 517, 167], 14, fill=(14, 24, 20, 228),
+                        outline=AMBER + (220,), width=2)
+    text(d, (260, 10), "사장님이 요리 중...", 20, CREAM + (255,), anchor="ma")
+    # counter
+    d.rounded_rectangle([30, 118, 490, 156], 8, fill=(92, 62, 44, 255))
+    d.rectangle([30, 118, 490, 128], fill=(140, 98, 64, 255))
+    # pot
+    d.ellipse([52, 70, 150, 92], fill=(54, 50, 56, 255))
+    d.rounded_rectangle([58, 78, 144, 126], 8, fill=(86, 74, 70, 255))
+    d.ellipse([58, 72, 144, 94], fill=(214, 132, 64, 255))
+    steam_y = 46 if frame == 0 else 40
+    for sx in (84, 102, 120):
+        d.arc([sx - 8, steam_y, sx + 8, steam_y + 20], 200, 340,
+              fill=(236, 238, 226, 180), width=2)
+    # ladle
+    lx = 170 + (8 if frame == 0 else -4)
+    ly = 76 + (-2 if frame == 0 else 4)
+    d.line([lx, ly, lx + 52, ly - 18], fill=(190, 188, 180, 255), width=5)
+    d.ellipse([lx - 12, ly - 10, lx + 12, ly + 10], fill=(170, 168, 164, 255))
+    # plate being served
+    px = 290
+    d.ellipse([px, 92, px + 124, 126], fill=(238, 232, 216, 255),
+              outline=(180, 170, 150, 255), width=2)
+    d.ellipse([px + 18, 98, px + 106, 118], fill=(210, 132, 74, 255))
+    if frame == 1:
+        d.ellipse([px + 30, 101, px + 94, 114], fill=(236, 174, 98, 255))
+    text(d, (420, 62), "냄비 → 접시", 14, MUTED + (255,), anchor="ma")
+    return im
+
+
+def order_plate(selected=False):
+    """셔플 게임용 접시 — 티가 나지 않게 같은 모습."""
+    w, h = 170, 132
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    if selected:
+        d.rounded_rectangle([2, 2, w - 3, h - 3], 16, outline=AMBER + (255,), width=4)
+    # cloche / lid
+    d.rounded_rectangle([30, 14, 140, 34], 10, fill=(192, 190, 184, 255))
+    d.ellipse([32, 22, 138, 102], fill=(226, 224, 214, 255),
+              outline=(168, 164, 154, 255), width=3)
+    d.ellipse([74, 8, 96, 24], fill=(210, 206, 196, 255),
+              outline=(160, 156, 148, 255), width=2)
+    # plate
+    d.ellipse([12, 84, 158, 122], fill=(244, 240, 228, 255),
+              outline=(186, 178, 160, 255), width=3)
+    d.ellipse([30, 92, 140, 114], fill=(232, 226, 210, 255))
+    return im
+
+
+def order_plate_sel():
+    """선택된 접시 강조 테두리."""
+    im = Image.new("RGBA", (190, 150), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle([2, 2, 187, 147], 18, outline=AMBER + (255,), width=5)
+    d.rounded_rectangle([8, 8, 181, 141], 14, outline=(255, 236, 180, 120), width=2)
+    return im
+
+
+def hud_pick_prompt():
+    im = Image.new("RGBA", (460, 58), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle([1, 1, 458, 56], 10, fill=(8, 18, 16, 230),
+                        outline=AMBER + (220,), width=2)
+    text(d, (230, 8), "진짜 음식 접시를 골라라!", 22, CREAM + (255,), anchor="ma")
+    text(d, (230, 38), "A/D 또는 ←/→ 선택  ·  E 확인", 13, MUTED + (255,), anchor="ma")
+    return im
+
+
+def hud_shuffle_prompt():
+    im = Image.new("RGBA", (420, 54), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle([1, 1, 418, 52], 10, fill=(8, 18, 16, 230),
+                        outline=AMBER + (220,), width=2)
+    text(d, (210, 14), "접시를 잘 보고 따라가라...", 22, CREAM + (255,), anchor="ma")
+    return im
+
+
 def order_view():
     """1인칭 주문 화면 — 카운터 너머 사장님 얼굴과 피코의 손."""
     ss = 2
@@ -1150,7 +1232,7 @@ def build_all():
     save(sign_post("부두로 이동"), "sign_to_spot.png")
     save(pier(), "prop_pier.png")
 
-    # 심야 푸드트럭 — 1인칭 주문 화면, 메뉴판, 버튼, 카운트, 실패/성공 알림
+    # 심야 푸드트럭 — 1인칭 주문 화면, 메뉴판, 버튼, 카운트, 조리, 셔플, 실패/성공
     order_view().convert("RGB").save(os.path.join(OUT, "order_view.png"))
     for i, (word, meaning) in enumerate(ORDER_MENU, 1):
         save(menu_board(word, meaning, i), f"menu_board_{word.lower()}.png")
@@ -1159,10 +1241,17 @@ def build_all():
     save(order_button(), "order_button.png")
     for n in (1, 2, 3):
         save(order_count(n), f"order_count_{n}.png")
+    for n in (0, 1):
+        save(order_cook(n), f"order_cook_{n}.png")
+    save(order_plate(False), "order_plate.png")
+    save(order_plate_sel(), "order_plate_sel.png")
+    save(hud_shuffle_prompt(), "hud_shuffle_prompt.png")
+    save(hud_pick_prompt(), "hud_pick_prompt.png")
     save(toast("주문 성공!"), "hud_toast_order_ok.png")
     save(toast("오타 들킴!"), "hud_toast_typo.png")
     save(toast("시간 초과!"), "hud_toast_timeout.png")
     save(toast("새치기 들킴!"), "hud_toast_cut.png")
+    save(toast("빈 접시!"), "hud_toast_wrong.png")
 
     # 걸어서 다음 맵으로 — 출구 게이트와 길 표지
     save(exit_gate("다음 맵"), "fx_exit_next.png")

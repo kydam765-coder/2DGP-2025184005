@@ -58,7 +58,7 @@ FISH_COOLDOWN = 0.65    # 한 번 낚은 뒤 다시 시도할 수 있는 시간
 FISH_ANIM = 1.2         # 물고기가 떠오르는 연출 시간
 FISH_NOISE = 26.0       # 낚시 성공 시 발소리 대신 퍼지는 소음
 
-# ---- 3번 맵 심야 푸드트럭 주문 (메뉴 선택 → 카운트 → 글자 테스트)
+# ---- 3번 맵 심야 푸드트럭 주문 (메뉴 선택 → 카운트 → 글자 테스트 → 접시 셔플)
 # 쉬운 단어는 빼고, 영어 메뉴 이름 아래에 한글 뜻을 함께 보여준다.
 MENU_ITEMS = (
     {"word": "CHOWDER", "meaning": "조개 수프"},
@@ -68,7 +68,11 @@ MENU_ITEMS = (
 MENU_WORD = MENU_ITEMS[0]["word"]   # 기본 선택 메뉴 (이전 세이브 호환용)
 ORDER_COUNTDOWN = 3.0       # 메뉴 확정 후 글자 입력 전 카운트
 ORDER_TIME = 2.5            # 오타 없이 입력해야 하는 제한 시간
-ORDER_FAIL_GAUGE = 50.0     # 오타/시간 초과 시 감지 게이지 상승
+ORDER_COOK_TIME = 1.15      # 글자 입력 성공 후 요리사가 조리하는 시간
+ORDER_SHUFFLE_SWAPS = 5     # 접시 섞기 횟수
+ORDER_SHUFFLE_DUR = 0.32    # 한 번 섞는 애니메이션 시간
+ORDER_PICK_TIME = 3.8       # 섞인 뒤 접시를 고를 수 있는 시간
+ORDER_FAIL_GAUGE = 50.0     # 오타/시간 초과/틀린 접시 시 감지 게이지 상승
 ORDER_CUT_GAUGE = 30.0      # 새치기(사이드 규칙) 시 추가 상승
 ORDER_COOLDOWN = 0.8        # 실패 후 다시 주문할 수 있는 시간
 ORDER_NOISE = 6.0           # 주문 성공 시 퍼지는 작은 소음
@@ -532,13 +536,22 @@ class Game:
         self.tent = None
         # 심야 푸드트럭 주문 상태 — 트럭 안으로 들어가지 않는다.
         self.order_active = False
-        self.order_stage = "idle"      # idle / menu / countdown / typing
+        self.order_stage = "idle"      # idle/menu/countdown/typing/cooking/shuffle/pick
         self.order_menu_index = 0
         self.order_countdown = 0.0
         self.order_typed = ""
         self.order_time = 0.0
         self.order_cd = 0.0
         self.order_cut = False
+        self.order_cook_timer = 0.0
+        self.order_shuffle_i = 0
+        self.order_shuffle_t = 0.0
+        self.order_shuffle_a = 0
+        self.order_shuffle_b = 1
+        self.order_pick_index = 0
+        self.order_pick_time = 0.0
+        self.order_plate_slots = [0, 1, 2]   # 슬롯별 접시 id, 진짜 음식은 id 0
+        self.order_reveal = None            # pick 후 공개 상태
         self.prompt_truck = False
         self.props = [Prop(n, x, y, s) for (n, x, y, s) in d["props"]]
         self.solids = [p.solid for p in self.props if p.solid]
@@ -742,6 +755,11 @@ class Game:
         self.order_countdown = 0.0
         self.order_typed = ""
         self.order_time = 0.0
+        self.order_cook_timer = 0.0
+        self.order_shuffle_i = 0
+        self.order_shuffle_t = 0.0
+        self.order_pick_time = 0.0
+        self.order_reveal = None
 
     def begin_typing(self):
         """카운트가 끝나면 고른 메뉴의 글자 입력을 띄운다."""
@@ -759,6 +777,97 @@ class Game:
         self.order_countdown = max(0.0, self.order_countdown - dt)
         if self.order_countdown <= 0.0:
             self.begin_typing()
+
+    def begin_cooking(self):
+        """1단계(글자 입력) 성공 후 요리사가 음식을 조리한다."""
+        self.order_stage = "cooking"
+        self.order_cook_timer = ORDER_COOK_TIME
+        self.order_typed = ""
+        self.order_time = 0.0
+
+    def update_cooking(self, dt):
+        self.update_campers(dt)
+        for c in self.campers:
+            c.heard = False
+        if self.state != "playing" or self.chaser is not None:
+            self._close_order()
+            return
+        self.order_cook_timer = max(0.0, self.order_cook_timer - dt)
+        if self.order_cook_timer <= 0.0:
+            self.begin_shuffle()
+
+    def begin_shuffle(self):
+        """진짜 음식 접시 1개 + 빈 접시 2개를 섞는다."""
+        self.order_stage = "shuffle"
+        self.order_plate_slots = [0, 1, 2]   # 접시 id 0에만 진짜 음식
+        random.shuffle(self.order_plate_slots)
+        self.order_pick_index = 1
+        self.order_pick_time = 0.0
+        self.order_reveal = None
+        self.order_shuffle_i = 0
+        self.order_shuffle_t = 0.0
+        self._next_shuffle_swap()
+
+    def _next_shuffle_swap(self):
+        a, b = random.sample([0, 1, 2], 2)
+        self.order_shuffle_a = a
+        self.order_shuffle_b = b
+
+    def update_shuffle(self, dt):
+        self.update_campers(dt)
+        for c in self.campers:
+            c.heard = False
+        if self.state != "playing" or self.chaser is not None:
+            self._close_order()
+            return
+        self.order_shuffle_t += dt
+        if self.order_shuffle_t >= ORDER_SHUFFLE_DUR:
+            a, b = self.order_shuffle_a, self.order_shuffle_b
+            self.order_plate_slots[a], self.order_plate_slots[b] = (
+                self.order_plate_slots[b], self.order_plate_slots[a])
+            self.order_shuffle_i += 1
+            self.order_shuffle_t = 0.0
+            if self.order_shuffle_i >= ORDER_SHUFFLE_SWAPS:
+                self.begin_pick()
+            else:
+                self._next_shuffle_swap()
+
+    def begin_pick(self):
+        self.order_stage = "pick"
+        self.order_pick_time = ORDER_PICK_TIME
+        self.order_pick_index = 1
+        self.order_reveal = None
+
+    def move_pick(self, direction):
+        if not self.order_active or self.order_stage != "pick":
+            return False
+        self.order_pick_index = max(0, min(2, self.order_pick_index + direction))
+        return True
+
+    def confirm_pick(self):
+        if not self.order_active or self.order_stage != "pick":
+            return False
+        chosen = self.order_plate_slots[self.order_pick_index]
+        self.order_reveal = {
+            "chosen": self.order_pick_index,
+            "correct": chosen == 0,
+        }
+        if chosen == 0:
+            self.finish_order()
+        else:
+            self.fail_order("wrong")
+        return True
+
+    def update_pick(self, dt):
+        self.update_campers(dt)
+        for c in self.campers:
+            c.heard = False
+        if self.state != "playing" or self.chaser is not None:
+            self._close_order()
+            return
+        self.order_pick_time = max(0.0, self.order_pick_time - dt)
+        if self.order_pick_time <= 0.0:
+            self.fail_order("timeout")
 
     def update_order(self, dt, typed):
         """제한 시간 안에 고른 메뉴 단어를 오타 없이 입력하는지 검사한다.
@@ -781,7 +890,7 @@ class Game:
             if ch == expected:
                 self.order_typed += ch
                 if len(self.order_typed) == len(word):
-                    self.finish_order()
+                    self.begin_cooking()
                     return
             else:
                 self.fail_order("typo")
@@ -794,7 +903,12 @@ class Game:
         self._close_order()
         self.order_cd = ORDER_COOLDOWN
         self.gauge = min(100.0, self.gauge + ORDER_FAIL_GAUGE)
-        self.toast_kind = "typo" if reason == "typo" else "timeout"
+        if reason == "typo":
+            self.toast_kind = "typo"
+        elif reason == "wrong":
+            self.toast_kind = "wrong"
+        else:
+            self.toast_kind = "timeout"
         self.toast_timer = 1.1
         if self.gauge >= 100.0:
             self.start_chase()
@@ -1107,7 +1221,7 @@ class Game:
             self.door_lock = max(0.0, self.door_lock - dt)
         self.order_cd = max(0.0, self.order_cd - dt)
 
-        # 심야 푸드트럭 주문 중에는 이동을 멈추고 메뉴 선택·카운트·글자 입력을 한다.
+        # 심야 푸드트럭 주문 중에는 이동을 멈추고 주문 단계를 진행한다.
         if self.order_active:
             self.prompt_truck = False
             self.prompt_food = None
@@ -1120,8 +1234,19 @@ class Game:
                     self.confirm_menu()
             elif self.order_stage == "countdown":
                 self.update_countdown(dt)
-            else:
+            elif self.order_stage == "typing":
                 self.update_order(dt, typed)
+            elif self.order_stage == "cooking":
+                self.update_cooking(dt)
+            elif self.order_stage == "shuffle":
+                self.update_shuffle(dt)
+            elif self.order_stage == "pick":
+                if menu_move:
+                    self.move_pick(menu_move)
+                if "collect" in press:
+                    self.confirm_pick()
+                if self.order_active:
+                    self.update_pick(dt)
             return
 
         # 카운터 앞에서 E — 주문 모드 시작 (트럭 안으로 들어가지 않는다).
@@ -1527,7 +1652,7 @@ class Game:
         draw_rectangle(638, 526, 642, 560, 250, 246, 236, filled=True)
 
     def draw_order_view(self):
-        """1인칭 주문 화면 — 메뉴판 → 주문하기 버튼 → 3초 카운트 → 글자 입력."""
+        """1인칭 주문 화면 — 메뉴판 → 주문하기 → 카운트 → 글자 입력 → 조리 → 셔플 → 선택."""
         self.img("order_view.png").draw_to_origin(0, 0)
         # 사장님 왼쪽 메뉴판 — 영어 단어와 한글 뜻이 함께 그려져 있다.
         self.img("menu_board_%s.png" % self.menu_word().lower()).draw_to_origin(224, 212)
@@ -1538,6 +1663,11 @@ class Game:
             self.img("order_count_%d.png" % n).draw(W / 2, 430, 220, 130)
         elif self.order_stage == "typing":
             self.draw_order_hud()
+        elif self.order_stage == "cooking":
+            frame = int(self.time * 5) % 2
+            self.img("order_cook_%d.png" % frame).draw(W / 2, 430, 520, 170)
+        elif self.order_stage in ("shuffle", "pick"):
+            self.draw_order_plates()
         if self.toast_timer > 0:
             t = self.toast_timer / 1.1
             names = {"bad": "hud_toast_bad.png", "boat": "hud_toast_boat.png",
@@ -1546,9 +1676,38 @@ class Game:
                      "order_ok": "hud_toast_order_ok.png",
                      "typo": "hud_toast_typo.png",
                      "timeout": "hud_toast_timeout.png",
-                     "cut": "hud_toast_cut.png"}
+                     "cut": "hud_toast_cut.png",
+                     "wrong": "hud_toast_wrong.png"}
             name = names.get(self.toast_kind, "hud_toast.png")
             self.img(name).draw(W / 2, 130 + (1 - t) * 14, 180, 52)
+
+    def draw_order_plates(self):
+        slot_x = [430, 640, 850]
+        base_y = 360
+        xs = list(slot_x)
+        if self.order_stage == "shuffle" and self.order_shuffle_i < ORDER_SHUFFLE_SWAPS:
+            t = min(1.0, self.order_shuffle_t / ORDER_SHUFFLE_DUR)
+            # smoothstep
+            t = t * t * (3 - 2 * t)
+            a, b = self.order_shuffle_a, self.order_shuffle_b
+            ax, bx = slot_x[a], slot_x[b]
+            xs[a] = ax + (bx - ax) * t
+            xs[b] = bx + (ax - bx) * t
+            lift = math.sin(t * math.pi) * 28
+            ys = [base_y, base_y, base_y]
+            ys[a] += lift
+            ys[b] += lift * 0.7
+        else:
+            ys = [base_y, base_y, base_y]
+        for slot in range(3):
+            im = self.img("order_plate.png")
+            im.draw(xs[slot], ys[slot], 170, 132)
+        if self.order_stage == "pick":
+            sel = self.order_pick_index
+            self.img("order_plate_sel.png").draw(xs[sel], ys[sel] + 2, 190, 150)
+            self.img("hud_pick_prompt.png").draw(W / 2, 492, 460, 58)
+        else:
+            self.img("hud_shuffle_prompt.png").draw(W / 2, 492, 420, 54)
 
     def draw_order_hud(self):
         """글자 입력 단계에서만 남은 시간과 입력한 글자를 보여준다."""
