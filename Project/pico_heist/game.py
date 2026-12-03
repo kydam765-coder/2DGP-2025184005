@@ -374,6 +374,10 @@ class Camper:
         if self._free(self.x + ux, self.y + uy, solids):
             self.x += ux
             self.y += uy
+        elif not self._free(self.x, self.y, solids):
+            # 순찰 중 소품 안에 들어가 버린 경우 충돌 검사 없이 빠져나온다 (그대로 두면 영영 멈춘다)
+            self.x += ux
+            self.y += uy
         else:                      # 소품에 걸리면 축별로 미끄러진다
             if self._free(self.x + ux, self.y, solids):
                 self.x += ux
