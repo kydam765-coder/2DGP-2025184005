@@ -61,7 +61,7 @@ def parse_iso(value: str) -> datetime:
     return datetime.fromisoformat(value.replace("Z", "+00:00"))
 
 
-def collect(repo: Path) -> dict:
+def collect(repo: Path, start: str | None = None) -> dict:
     # 구분 문자는 커밋 메시지에 거의 등장하지 않는 ASCII unit/record separator를 사용한다.
     fmt = "%H%x1f%aI%x1f%cI%x1f%an%x1f%ae%x1f%s%x1e"
     # 현재 체크아웃된 브랜치의 도달 가능한 이력을 집계한다. 병합되지 않은 다른
@@ -91,8 +91,13 @@ def collect(repo: Path) -> dict:
         raise RuntimeError("분석할 커밋이 없습니다.")
 
     commits.sort(key=lambda item: item["author_time"])
+    if start:
+        # 발표 기준 시작일(피코 게임 개발 시작일) 이후의 커밋만 집계한다.
+        commits = [item for item in commits if item["date"] >= start]
+        if not commits:
+            raise RuntimeError(f"{start} 이후의 커밋이 없습니다.")
     today = date.today()
-    first = date.fromisoformat(commits[0]["date"])
+    first = date.fromisoformat(start) if start else date.fromisoformat(commits[0]["date"])
     # 과거 이력부터 실행일까지 보여 주되 미래 날짜 커밋 때문에 기간이 무한히 늘지 않게 제한한다.
     last_commit = date.fromisoformat(commits[-1]["date"])
     display_end = max(today, last_commit) if last_commit <= today + timedelta(days=366) else today
@@ -115,7 +120,8 @@ def collect(repo: Path) -> dict:
     status = run_git(repo, "status", "--porcelain", check=False)
     active_days = len(counts)
     peak_date, peak_count = max(counts.items(), key=lambda item: item[1])
-    period = len(daily)
+    # 개발 기간 = 시작일부터 오늘까지 경과 일수 (시작일 2026-11-02, 오늘 2026-12-02 → 30일)
+    period = max(1, (today - first).days)
     return {
         "repository": repo.name,
         "path": str(repo),
@@ -184,11 +190,12 @@ def main() -> int:
     parser.add_argument("repository", nargs="?", help="분석할 Git 저장소 경로(기본: 현재 폴더)")
     parser.add_argument("-o", "--output", default="git-audit-report.html", help="출력 HTML 파일명")
     parser.add_argument("--no-open", action="store_true", help="보고서 생성 후 브라우저를 열지 않음")
+    parser.add_argument("--start", default="2026-11-02", help="발표 기준 시작일 YYYY-MM-DD (기본: 2026-11-02)")
     args = parser.parse_args()
     try:
         repo = find_repository(args.repository)
         print(f"[1/3] 저장소 분석: {repo}")
-        data = collect(repo)
+        data = collect(repo, args.start)
         output = Path(args.output)
         if not output.is_absolute():
             output = repo / output
