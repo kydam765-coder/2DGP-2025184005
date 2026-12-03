@@ -675,8 +675,8 @@ def toast_big_bad(s="음식 획득 실패!", sub="도망치자!"):
     d = ImageDraw.Draw(im)
     d.rounded_rectangle([3, 3, 336, 94], 18, fill=(178, 52, 38, 240),
                         outline=(255, 178, 140, 255), width=3)
-    text(d, (170, 40), s, 30, (255, 240, 226, 255), anchor="mm")
-    text(d, (170, 75), sub, 20, (255, 214, 190, 255), anchor="mm")
+    text(d, (170, 33), s, 24, (255, 240, 226, 255), anchor="mm")
+    text(d, (170, 68), sub, 38, (255, 236, 214, 255), anchor="mm")
     return im
 
 
