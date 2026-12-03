@@ -80,6 +80,7 @@ ORDER_PICK_TIME = 3.8       # 섞인 뒤 접시를 고를 수 있는 시간
 ORDER_FAIL_GAUGE = 50.0     # 오타/시간 초과/틀린 접시 시 감지 게이지 상승
 ORDER_CUT_GAUGE = 30.0      # 새치기(사이드 규칙) 시 추가 상승
 ORDER_COOLDOWN = 0.8        # 실패 후 다시 주문할 수 있는 시간
+ORDER_GRACE = 4.0           # 주문 성공 후 맵으로 나와도 잠깐 발각되지 않는 시간
 ORDER_NOISE = 6.0           # 주문 성공 시 퍼지는 작은 소음
 
 # ---- 오프닝 (동굴에서 깨어나 밖으로 나오는 영상, assets/opening 의 JPEG 프레임)
@@ -658,6 +659,7 @@ class Game:
         self.order_typed = ""
         self.order_time = 0.0
         self.order_cd = 0.0
+        self.order_grace = 0.0
         self.order_cut = False
         self.order_cook_timer = 0.0
         self.order_shuffle_i = 0
@@ -1081,6 +1083,7 @@ class Game:
             if f.index == idx:
                 f.collected = True
         self.gauge = min(100.0, self.gauge + ORDER_NOISE)
+        self.order_grace = ORDER_GRACE
         self.toast_kind = "order_ok"
         self.toast_timer = 1.1
         if self.map_complete():
@@ -1387,6 +1390,7 @@ class Game:
         if self.door_lock > 0:
             self.door_lock = max(0.0, self.door_lock - dt)
         self.order_cd = max(0.0, self.order_cd - dt)
+        self.order_grace = max(0.0, self.order_grace - dt)
 
         # 심야 푸드트럭 주문 중에는 이동을 멈추고 주문 단계를 진행한다.
         if self.order_active:
@@ -1604,6 +1608,10 @@ class Game:
         return self.noise > 0 and camper.hears(self.player, self.noise)
 
     def update_gauge(self, dt):
+        if self.order_grace > 0.0:
+            # 주문을 성공하고 막 나온 직후에는 잠깐 눈치채지 못한다
+            self.gauge = max(0.0, self.gauge - FALL * dt)
+            return
         if self.player.sitting and self.hidden:
             # 수풀에 앉아 있으면 근거리·원거리·청각·자는 사람 전부 무시
             # (감지 반경 안에 있어도 눈치채지 못한다)
