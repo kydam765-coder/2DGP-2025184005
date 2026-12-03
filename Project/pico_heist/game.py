@@ -895,7 +895,7 @@ class Game:
             self.order_cut = True
             self.gauge = min(100.0, self.gauge + ORDER_CUT_GAUGE)
             self.toast_kind = "cut"
-            self.toast_timer = 1.1
+            self.toast_timer = ORDER_OK_TOAST
             if self.gauge >= 100.0:
                 self.start_chase()
                 self._close_order()
@@ -1082,7 +1082,7 @@ class Game:
             self.toast_kind = "wrong"
         else:
             self.toast_kind = "timeout"
-        self.toast_timer = 1.1
+        self.toast_timer = ORDER_OK_TOAST
         if self.gauge >= 100.0:
             self.start_chase()
 
@@ -2123,19 +2123,19 @@ class Game:
 
         self.img("hud_controls.png").draw_to_origin(24, 24)
 
-        # 획득 / 썩은 음식 경고 토스트 — 음식 획득 성공은 크고 오래 띄운다
+        # 획득 / 썩은 음식 경고 토스트 — 음식 획득 성공·실패는 크고 오래 띄운다
         if self.toast_timer > 0:
             if self.toast_kind == "order_ok":
                 t = self.toast_timer / ORDER_OK_TOAST
                 self.img("hud_toast_order_big.png").draw(W / 2, H - 150 + (1 - t) * 14, 340, 98)
+            elif self.toast_kind in ("typo", "timeout", "cut", "wrong"):
+                t = self.toast_timer / ORDER_OK_TOAST
+                self.img("hud_toast_fail_big.png").draw(W / 2, H - 150 + (1 - t) * 14, 340, 98)
             else:
                 t = self.toast_timer / 1.1
                 names = {"bad": "hud_toast_bad.png", "boat": "hud_toast_boat.png",
                          "fish_miss": "hud_toast_miss.png", "big": "hud_toast_big.png",
-                         "spot": "hud_toast_spot.png", "exit": "hud_toast_exit.png",
-                         "typo": "hud_toast_typo.png",
-                         "timeout": "hud_toast_timeout.png",
-                         "cut": "hud_toast_cut.png"}
+                         "spot": "hud_toast_spot.png", "exit": "hud_toast_exit.png"}
                 name = names.get(self.toast_kind, "hud_toast.png")
                 self.img(name).draw(W / 2, H - 128 + (1 - t) * 14, 150, 44)
 
