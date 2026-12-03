@@ -633,6 +633,16 @@ def toast(s="음식 +1"):
     return im
 
 
+def toast_big(s="음식 획득 성공!"):
+    """주문 성공 후 맵으로 나올 때 크게 띄우는 획득 토스트."""
+    im = Image.new("RGBA", (340, 98), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle([3, 3, 336, 94], 18, fill=AMBER + (240,),
+                        outline=(255, 226, 164, 255), width=3)
+    text(d, (170, 49), s, 32, (28, 34, 26, 255), anchor="mm")
+    return im
+
+
 def toast_bad(s="썩은 음식!"):
     im = Image.new("RGBA", (150, 44), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
@@ -1453,6 +1463,7 @@ def build_all():
     save(hud_pick_prompt(), "hud_pick_prompt.png")
     save(queue_guide(), "hud_queue_guide.png")
     save(toast("음식 획득 성공!"), "hud_toast_order_ok.png")
+    save(toast_big("음식 획득 성공!"), "hud_toast_order_big.png")
     save(toast_bad("음식 획득 실패!"), "hud_toast_typo.png")
     save(toast_bad("음식 획득 실패!"), "hud_toast_timeout.png")
     save(toast_bad("음식 획득 실패!"), "hud_toast_cut.png")

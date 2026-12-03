@@ -81,6 +81,7 @@ ORDER_FAIL_GAUGE = 50.0     # 오타/시간 초과/틀린 접시 시 감지 게�
 ORDER_CUT_GAUGE = 30.0      # 새치기(사이드 규칙) 시 추가 상승
 ORDER_COOLDOWN = 0.8        # 실패 후 다시 주문할 수 있는 시간
 ORDER_GRACE = 4.0           # 주문 성공 후 맵으로 나와도 잠깐 발각되지 않는 시간
+ORDER_OK_TOAST = 2.6        # 음식 획득 성공 토스트를 크게 띄우는 시간
 ORDER_NOISE = 6.0           # 주문 성공 시 퍼지는 작은 소음
 
 # ---- 오프닝 (동굴에서 깨어나 밖으로 나오는 영상, assets/opening 의 JPEG 프레임)
@@ -1090,7 +1091,7 @@ class Game:
         self.gauge = min(100.0, self.gauge + ORDER_NOISE)
         self.order_grace = ORDER_GRACE
         self.toast_kind = "order_ok"
-        self.toast_timer = 1.1
+        self.toast_timer = ORDER_OK_TOAST
         if self.map_complete():
             self._finish_map()
 
@@ -2115,18 +2116,21 @@ class Game:
 
         self.img("hud_controls.png").draw_to_origin(24, 24)
 
-        # 획득 / 썩은 음식 경고 토스트
+        # 획득 / 썩은 음식 경고 토스트 — 음식 획득 성공은 크고 오래 띄운다
         if self.toast_timer > 0:
-            t = self.toast_timer / 1.1
-            names = {"bad": "hud_toast_bad.png", "boat": "hud_toast_boat.png",
-                     "fish_miss": "hud_toast_miss.png", "big": "hud_toast_big.png",
-                     "spot": "hud_toast_spot.png", "exit": "hud_toast_exit.png",
-                     "order_ok": "hud_toast_order_ok.png",
-                     "typo": "hud_toast_typo.png",
-                     "timeout": "hud_toast_timeout.png",
-                     "cut": "hud_toast_cut.png"}
-            name = names.get(self.toast_kind, "hud_toast.png")
-            self.img(name).draw(W / 2, H - 128 + (1 - t) * 14, 150, 44)
+            if self.toast_kind == "order_ok":
+                t = self.toast_timer / ORDER_OK_TOAST
+                self.img("hud_toast_order_big.png").draw(W / 2, H - 150 + (1 - t) * 14, 340, 98)
+            else:
+                t = self.toast_timer / 1.1
+                names = {"bad": "hud_toast_bad.png", "boat": "hud_toast_boat.png",
+                         "fish_miss": "hud_toast_miss.png", "big": "hud_toast_big.png",
+                         "spot": "hud_toast_spot.png", "exit": "hud_toast_exit.png",
+                         "typo": "hud_toast_typo.png",
+                         "timeout": "hud_toast_timeout.png",
+                         "cut": "hud_toast_cut.png"}
+                name = names.get(self.toast_kind, "hud_toast.png")
+                self.img(name).draw(W / 2, H - 128 + (1 - t) * 14, 150, 44)
 
         # E 프롬프트
         if self.state == "playing" and self.prompt_food is not None:
