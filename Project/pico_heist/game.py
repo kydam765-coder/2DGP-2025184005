@@ -312,6 +312,7 @@ class Camper:
         self.anim = 0.0
         f = data.get("facing")
         self.base = math.atan2(f[1], f[0]) if f else 0.0
+        self.chat_face = self.base if self.chat is not None else None
         self.angle = self.base
         self.mode = "patrol"      # patrol / chase / return
         self.lost = 0.0           # 추격 중 시야를 놓친 시간
@@ -397,6 +398,8 @@ class Camper:
             return
         if self.mode != "patrol":
             return
+        if self.chat is not None:
+            self.base = self.chat_face      # 얘기하는 자세로 돌아가서 서로 마주 본다
         if self.cook:
             # 냄비를 젓는 2.5초 / 방 안을 보는 2.5초를 번갈다.
             self.angle = self.base if (self.t % 5.0) < 2.5 else self.base + math.pi
@@ -1494,7 +1497,7 @@ class Game:
         # 소리를 들은 사람은 걸음을 멈추고 고개를 돌린다
         for c in self.campers:
             c.heard = False
-            if c.mode != "patrol" or c.sleeping or c.cook:
+            if c.mode != "patrol" or c.sleeping or c.cook or c.chat is not None:
                 continue
             if c.hears(self.player, self.noise):
                 c.heard = True
