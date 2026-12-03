@@ -615,13 +615,38 @@ def prompt_label(label, w=112, key="E"):
 
 
 def queue_guide():
-    """푸드트럭 줄 쪽 안내 — '줄서기' 말풍선과 아래를 가리키는 화살표."""
-    im = Image.new("RGBA", (170, 70), (0, 0, 0, 0))
+    """푸드트럭 줄 쪽 안내 — '줄서기' 글씨 상자."""
+    im = Image.new("RGBA", (170, 46), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    d.rounded_rectangle([2, 2, 167, 46], 12, fill=(8, 18, 16, 235),
+    d.rounded_rectangle([2, 2, 167, 43], 12, fill=(8, 18, 16, 235),
                         outline=AMBER + (255,), width=2)
-    text(d, (85, 24), "줄서기", 22, AMBER + (255,), anchor="mm")
-    d.polygon([(72, 46), (98, 46), (85, 68)], fill=AMBER + (255,))
+    text(d, (85, 23), "줄서기", 22, AMBER + (255,), anchor="mm")
+    return im
+
+
+def queue_arrow():
+    """'줄서기' 상자에서 노란 바닥 조명 줄을 가리키는 긴 점선 화살표 (120×120)."""
+    w, h = 120, 120
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    x0, y0 = 103, 10
+    x1, y1 = 10, 106
+    col = AMBER + (255,)
+    L = math.hypot(x1 - x0, y1 - y0)
+    ux, uy = (x1 - x0) / L, (y1 - y0) / L
+    body = L - 14
+    t, on = 0.0, True
+    while t < body:
+        seg = 12 if on else 8
+        if on:
+            ta, tb = t, min(t + seg, body)
+            d.line([(x0 + ux * ta, y0 + uy * ta), (x0 + ux * tb, y0 + uy * tb)],
+                   fill=col, width=3)
+        t += seg
+        on = not on
+    px, py = -uy, ux
+    bx, by = x1 - ux * 14, y1 - uy * 14
+    d.polygon([(x1, y1), (bx + px * 7, by + py * 7), (bx - px * 7, by - py * 7)], fill=col)
     return im
 
 
@@ -1462,6 +1487,7 @@ def build_all():
     save(hud_shuffle_prompt(), "hud_shuffle_prompt.png")
     save(hud_pick_prompt(), "hud_pick_prompt.png")
     save(queue_guide(), "hud_queue_guide.png")
+    save(queue_arrow(), "hud_queue_arrow.png")
     save(toast("음식 획득 성공!"), "hud_toast_order_ok.png")
     save(toast_big("음식 획득 성공!"), "hud_toast_order_big.png")
     save(toast_bad("음식 획득 실패!"), "hud_toast_typo.png")
