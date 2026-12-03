@@ -436,6 +436,9 @@ class Camper:
         d = math.hypot(dx, dy)
         if d > FAR:
             return None
+        if self.chat is not None:
+            # 얘기에 빠져 있어서 아주 가까이 와야만 알아챈다.
+            return "near" if d <= 60.0 else None
         if d <= NEAR:
             return "near"
         a = math.atan2(dy, dx)
