@@ -1732,6 +1732,24 @@ def write_pickup():
     save("sfx_pickup_bad.wav", bad)
 
 
+def write_crowd():
+    """3번 맵 축제 사람들 소리 — 떠드는 목소리와 웃음 (realistic_sfx.make_crowd)."""
+    import struct
+    import wave
+
+    from realistic_sfx import make_crowd
+
+    sr = 22050
+    data = b"".join(struct.pack("<h", int(max(-1.0, min(1.0, v)) * 32767)) for v in make_crowd())
+    w = wave.open(os.path.join(OUT, "sfx_crowd.wav"), "wb")
+    w.setnchannels(1)
+    w.setsampwidth(2)
+    w.setframerate(sr)
+    w.writeframes(data)
+    w.close()
+    print("sfx saved -> sfx_crowd.wav")
+
+
 def write_mumble():
     """피코가 메뉴를 웅얼거릴 때 — 목소리 합성 (realistic_sfx.make_mumble)."""
     import struct
@@ -1941,6 +1959,7 @@ if __name__ == "__main__":
     write_rustle()
     write_fish_jump()
     write_mumble()
+    write_crowd()
     write_pickup()
     write_tiptoe()
     write_bgm()

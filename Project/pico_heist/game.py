@@ -504,10 +504,11 @@ class Game:
         self.sfx_base = {}
         self.sfx = {}
         self.snore_channel = None
+        self.crowd_channel = None
         for name, vol in (("sfx_tiptoe", 35), ("sfx_step_run", 92), ("sfx_snore", 127),
                           ("sfx_rustle", 30), ("sfx_fish_jump", 80),
                           ("sfx_pickup_good", 70), ("sfx_pickup_bad", 70),
-                          ("sfx_mumble", 80)):
+                          ("sfx_mumble", 80), ("sfx_crowd", 22)):
             try:
                 w = load_wav(os.path.join("assets", name + ".wav"))
                 self.sfx_base[name] = vol
@@ -660,6 +661,7 @@ class Game:
         self.map = d
         self.scene = d
         self._play_bgm(i)
+        self._crowd(i == 2)
         self.in_tent = False
         self.tent = None
         # 심야 푸드트럭 주문 상태 — 트럭 안으로 들어가지 않는다.
@@ -772,6 +774,18 @@ class Game:
         elif self.snore_channel is not None:
             Mix_HaltChannel(self.snore_channel)
             self.snore_channel = None
+
+    def _crowd(self, on):
+        """3번 맵 축제의 사람들 소리 — 작게 반복 재생하고, 다른 맵에서는 멈춘다."""
+        w = self.sfx.get("sfx_crowd")
+        if w is None:
+            return
+        if on:
+            if self.crowd_channel is None:
+                self.crowd_channel = Mix_PlayChannel(-1, w.wav, -1)
+        elif self.crowd_channel is not None:
+            Mix_HaltChannel(self.crowd_channel)
+            self.crowd_channel = None
 
     def enter_tent(self):
         t = self.map["tent"]

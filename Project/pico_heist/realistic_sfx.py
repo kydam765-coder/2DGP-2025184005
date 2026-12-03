@@ -203,6 +203,51 @@ def make_gurgle():
     return normalize(out, 0.8)
 
 
+def make_crowd():
+    """3번 맵 축제 — 멀리서 사람들이 떠드는 소리와 웃음소리 (8초, 루프로 재생한다)."""
+    dur = 8.0
+    n = int(dur * SR)
+    track = [0.0] * n
+    rnd = random.Random(41)
+    forms = [(430, 980, 2550), (600, 1100, 2500), (330, 1500, 2600), (500, 1400, 2700)]
+    talkers = [150, 215, 185]
+    t, k = 0.2, 0
+    while t < dur - 1.2:
+        base = talkers[k % 3]
+        length = rnd.uniform(0.5, 0.9)
+        seg = int(length * SR)
+        f = rnd.choice(forms)
+
+        def env(p, _t):
+            return math.sin(math.pi * p) ** 0.8 * 0.9
+
+        def pitch(p, b=base):
+            return b * (1 - 0.12 * p)
+
+        def formants(p, _t, f=f):
+            return f
+
+        mix_into(track, voice(seg, pitch, formants, env, 100 + k), t, 0.5)
+        t += length + rnd.uniform(0.15, 0.5)
+        k += 1
+    for at in (2.6, 6.2):
+        for j in range(3):
+            sn = int(0.16 * SR)
+
+            def lenv(p, _t):
+                return math.sin(math.pi * p) ** 0.6
+
+            def lpitch(p):
+                return 260 - 40 * p
+
+            def lform(p, _t):
+                return (700, 1200, 2600)
+
+            mix_into(track, voice(sn, lpitch, lform, lenv, 200 + j + int(at * 10)),
+                     at + j * 0.2, 0.55)
+    return normalize(track, 0.7)
+
+
 if __name__ == "__main__":
     save("yawn_real.wav", make_yawn())
     save("gurgle_real.wav", make_gurgle())
