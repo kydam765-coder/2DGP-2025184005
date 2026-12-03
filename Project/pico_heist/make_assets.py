@@ -668,13 +668,14 @@ def toast_big(s="음식 획득 성공!"):
     return im
 
 
-def toast_big_bad(s="음식 획득 실패!"):
+def toast_big_bad(s="음식 획득 실패!", sub="도망치자!"):
     """주문 실패 후 맵으로 나올 때 크게 띄우는 빨간 실패 토스트."""
     im = Image.new("RGBA", (340, 98), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     d.rounded_rectangle([3, 3, 336, 94], 18, fill=(178, 52, 38, 240),
                         outline=(255, 178, 140, 255), width=3)
-    text(d, (170, 49), s, 32, (255, 240, 226, 255), anchor="mm")
+    text(d, (170, 40), s, 30, (255, 240, 226, 255), anchor="mm")
+    text(d, (170, 75), sub, 20, (255, 214, 190, 255), anchor="mm")
     return im
 
 
