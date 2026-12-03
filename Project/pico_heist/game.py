@@ -1804,7 +1804,16 @@ class Game:
 
         if self.boat is not None:
             self.draw_boat()
+        self.draw_queue_guide()
         self.draw_hud()
+
+    def draw_queue_guide(self):
+        """푸드트럭 줄 쪽 안내 — 수프를 받기 전까지 '줄서기'와 화살표를 띄운다."""
+        if not self.map.get("truck") or self.in_tent or self.order_active:
+            return
+        if SOUP_INDEX in self.collected:
+            return
+        self.img("hud_queue_guide.png").draw(700, H - 244, 170, 70)
 
     def draw_boat(self):
         bx, by = self.boat["x"], self.boat["y"]

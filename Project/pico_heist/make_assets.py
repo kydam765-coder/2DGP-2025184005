@@ -614,11 +614,22 @@ def prompt_label(label, w=112, key="E"):
     return im
 
 
+def queue_guide():
+    """푸드트럭 줄 쪽 안내 — '줄서기' 말풍선과 아래를 가리키는 화살표."""
+    im = Image.new("RGBA", (170, 70), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle([2, 2, 167, 46], 12, fill=(8, 18, 16, 235),
+                        outline=AMBER + (255,), width=2)
+    text(d, (85, 24), "줄서기", 22, AMBER + (255,), anchor="mm")
+    d.polygon([(72, 46), (98, 46), (85, 68)], fill=AMBER + (255,))
+    return im
+
+
 def toast(s="음식 +1"):
     im = Image.new("RGBA", (150, 44), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     d.rounded_rectangle([2, 2, 147, 41], 9, fill=(233, 166, 63, 232))
-    text(d, (75, 10), s, 18, (28, 34, 26, 255), anchor="ma")
+    text(d, (75, 10), s, 18 if len(s) <= 6 else 15, (28, 34, 26, 255), anchor="ma")
     return im
 
 
@@ -627,7 +638,7 @@ def toast_bad(s="썩은 음식!"):
     d = ImageDraw.Draw(im)
     d.rounded_rectangle([2, 2, 147, 41], 9, fill=(178, 52, 38, 238),
                         outline=(255, 178, 140, 255), width=2)
-    text(d, (75, 10), s, 16, (255, 240, 226, 255), anchor="ma")
+    text(d, (75, 10), s, 16 if len(s) <= 6 else 14, (255, 240, 226, 255), anchor="ma")
     return im
 
 
@@ -1440,11 +1451,12 @@ def build_all():
     save(order_plate_sel(), "order_plate_sel.png")
     save(hud_shuffle_prompt(), "hud_shuffle_prompt.png")
     save(hud_pick_prompt(), "hud_pick_prompt.png")
-    save(toast("주문 성공!"), "hud_toast_order_ok.png")
-    save(toast("오타 들킴!"), "hud_toast_typo.png")
-    save(toast("시간 초과!"), "hud_toast_timeout.png")
-    save(toast("새치기 들킴!"), "hud_toast_cut.png")
-    save(toast("빈 접시!"), "hud_toast_wrong.png")
+    save(queue_guide(), "hud_queue_guide.png")
+    save(toast("음식 획득 성공!"), "hud_toast_order_ok.png")
+    save(toast_bad("음식 획득 실패!"), "hud_toast_typo.png")
+    save(toast_bad("음식 획득 실패!"), "hud_toast_timeout.png")
+    save(toast_bad("음식 획득 실패!"), "hud_toast_cut.png")
+    save(toast_bad("음식 획득 실패!"), "hud_toast_wrong.png")
 
     # 걸어서 다음 맵으로 — 출구 게이트와 길 표지
     save(exit_gate("다음 맵"), "fx_exit_next.png")
