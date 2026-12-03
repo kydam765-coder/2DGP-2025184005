@@ -615,12 +615,13 @@ def prompt_label(label, w=112, key="E"):
 
 
 def queue_guide():
-    """푸드트럭 줄 쪽 안내 — '줄서기' 글씨 상자."""
-    im = Image.new("RGBA", (170, 46), (0, 0, 0, 0))
+    """푸드트럭 줄 쪽 안내 — '줄서서 주문하기 / E키 누르기' 상자."""
+    im = Image.new("RGBA", (230, 64), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    d.rounded_rectangle([2, 2, 167, 43], 12, fill=(8, 18, 16, 235),
+    d.rounded_rectangle([2, 2, 227, 61], 12, fill=(8, 18, 16, 235),
                         outline=AMBER + (255,), width=2)
-    text(d, (85, 23), "줄서기", 22, AMBER + (255,), anchor="mm")
+    text(d, (115, 22), "줄서서 주문하기", 20, AMBER + (255,), anchor="mm")
+    text(d, (115, 46), "E키 누르기", 15, (255, 236, 200, 255), anchor="mm")
     return im
 
 

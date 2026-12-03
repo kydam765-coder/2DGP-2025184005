@@ -1821,7 +1821,7 @@ class Game:
         if SOUP_INDEX in self.collected:
             return
         self.img("hud_queue_arrow.png").draw(672, H - 250, 120, 120)
-        self.img("hud_queue_guide.png").draw(800, H - 200, 170, 46)
+        self.img("hud_queue_guide.png").draw(830, H - 200, 230, 64)
 
     def draw_boat(self):
         bx, by = self.boat["x"], self.boat["y"]
