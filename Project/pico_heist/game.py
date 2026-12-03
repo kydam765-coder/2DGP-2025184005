@@ -302,6 +302,7 @@ class Camper:
         self.angler = data.get("angler", False)   # 호숫가에 앉아 낚시하는 사람
         self.cook = data.get("cook", False)       # 푸드트럭에서 냄비를 젓는 사람
         self.customer = data.get("customer", False)  # 카운터에 줄 선 손님 (새치기 판정용)
+        self.chat = data.get("chat")              # 서로 얘기하는 두 사람: 0·1 (번갈아 말한다)
         self.scan = data.get("scan", 0.55)
         self.alarm = 0.0
         self.t = 0.0
@@ -1996,7 +1997,15 @@ class Game:
             im = self.img("camper_sit.png")
         else:
             im = self.img("camper%d_%s.png" % (c.variant % 4, c.facing()))
-        im.draw(c.x, H - c.y + im.h / 2 - 3, im.w, im.h)
+        bob = 0.0
+        if c.chat is not None:
+            # 얘기하는 동안: 말하는 쪽은 몸이 들썩이고, 듣는 쪽은 고개만 끄덕인다.
+            talker = int(self.time / 1.6) % 2
+            if talker == c.chat:
+                bob = 3.0 * abs(math.sin(self.time * 6.0))
+            else:
+                bob = 1.0 * max(0.0, math.sin(self.time * 2.0))
+        im.draw(c.x, H - c.y + im.h / 2 - 3 + bob, im.w, im.h)
         if c.alarm > 0 and int(self.time * 8) % 2 == 0:
             self.img("mark_alert.png").draw(c.x + 16, H - c.y + 74, 26, 34)
 

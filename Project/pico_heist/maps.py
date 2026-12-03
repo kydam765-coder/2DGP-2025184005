@@ -270,9 +270,9 @@ MAPS = [
              "wait": 1.0, "facing": (-1, 0), "scan": 0.30, "customer": True},
             # 광장 가운데 아래쪽에서 서로 얘기하는 두 사람 — 제자리에 서서 마주 본다.
             {"variant": 0, "path": [(520, 640)], "speed": 0, "wait": 0,
-             "facing": (1, 0), "scan": 0.15},
+             "facing": (1, 0), "scan": 0.15, "chat": 0},
             {"variant": 2, "path": [(580, 640)], "speed": 0, "wait": 0,
-             "facing": (-1, 0), "scan": 0.15},
+             "facing": (-1, 0), "scan": 0.15, "chat": 1},
         ],
         # 수프를 주문받으면 출구가 열린다 — 시작 지점까지 걸어와 완료.
         "exit": {
