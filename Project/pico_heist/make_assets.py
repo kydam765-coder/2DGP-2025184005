@@ -256,7 +256,7 @@ def bg_festival():
     # 축제 장식 — 색색 깃발 줄, 풍선, 색종이 조각. 흙길을 그리기 전에 그려서 길 색은 그대로 둔다.
     flag_cols = [(232, 84, 72), (72, 170, 168), (246, 196, 88), (168, 110, 210), (240, 240, 230)]
     rnd_f = random.Random(77)
-    for row_y, span in ((118, 1.0), (150, 0.6)):
+    for row_y, span in ((118, 1.0),):
         pts = []
         for i in range(41):
             t = i / 40
@@ -269,24 +269,18 @@ def bg_festival():
             col = flag_cols[(i + int(row_y)) % len(flag_cols)] + (255,)
             d.polygon([(x0, y0), (x1, y1), ((x0 + x1) / 2, (y0 + y1) / 2 + 22 * ss)], fill=col)
     for (bx, by, col) in [(1236, 232, (232, 84, 72)), (1218, 196, (246, 196, 88)),
-                          (1252, 292, (72, 170, 168)), (34, 412, (168, 110, 210)),
-                          (54, 372, (240, 240, 230))]:
+                          (34, 412, (168, 110, 210))]:
         d.line([(bx * ss, by * ss + 14 * ss), (bx * ss - 4 * ss, by * ss + 50 * ss)],
                fill=(230, 230, 220, 160), width=1 * ss)
         d.ellipse([(bx - 13) * ss, (by - 16) * ss, (bx + 13) * ss, (by + 16) * ss],
                   fill=col + (235,))
         d.ellipse([(bx - 7) * ss, (by - 11) * ss, (bx - 1) * ss, (by - 4) * ss],
                   fill=(255, 255, 255, 110))
-    for _ in range(260):
+    for _ in range(90):
         cx, cy = rnd_f.uniform(0, W), rnd_f.uniform(90, 330)
-        r = rnd_f.uniform(1.5, 3.5)
+        r = rnd_f.uniform(1.5, 3.0)
         c = rnd_f.choice(flag_cols)
-        d.ellipse([(cx - r) * ss, (cy - r) * ss, (cx + r) * ss, (cy + r) * ss], fill=c + (180,))
-    for _ in range(120):
-        cx, cy = rnd_f.uniform(60, 1220), rnd_f.uniform(360, 700)
-        r = rnd_f.uniform(1.5, 3)
-        c = rnd_f.choice(flag_cols)
-        d.ellipse([(cx - r) * ss, (cy - r) * ss, (cx + r) * ss, (cy + r) * ss], fill=c + (150,))
+        d.ellipse([(cx - r) * ss, (cy - r) * ss, (cx + r) * ss, (cy + r) * ss], fill=c + (160,))
     # 2번 맵에서 이어진 같은 갈색 흙길 — 시작점(출구 게이트 110,660)에서 네모 지그재그로 이어진다.
     dirt_road(d, [(110, 660), (330, 660), (330, 430), (1000, 430),
                   (1000, 600), (1290, 600)], ss, shade=0.88)
