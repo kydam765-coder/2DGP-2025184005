@@ -198,25 +198,13 @@ def load_pico(name, scale):
     return im.resize((int(im.width * scale), int(im.height * scale)), Image.NEAREST)
 
 
-def ape_image(base_name):
-    """변장 전 유인원 — 게임 피코 픽셀에서 조끼·모자·고글 색만 털 색으로 바꾼다."""
-    im = Image.open(os.path.join(ASSETS, base_name)).convert("RGBA")
-    px = im.load()
-    eyes = [(25, 24), (39, 24)]
-    for y in range(im.height):
-        for x in range(im.width):
-            r, g, b, a = px[x, y]
-            if a == 0:
-                continue
-            if any(abs(x - ex) <= 3 and abs(y - ey) <= 3 for ex, ey in eyes):
-                continue
-            lum = (0.3 * r + 0.59 * g + 0.11 * b) / 255
-            px[x, y] = lerp((78, 50, 30), (196, 146, 100), max(0.0, min(1.0, lum))) + (a,)
-    d = ImageDraw.Draw(im)
-    for ex, ey in eyes:
-        d.ellipse([ex - 3, ey - 3, ex + 3, ey + 3], fill=(250, 246, 236, 255))
-        d.ellipse([ex - 1, ey - 1, ex + 1, ey + 1], fill=(30, 22, 18, 255))
-    return im
+def load_ape_sprite():
+    """변장 전 유인원 — 사용자가 보내 준 유인원 스프라이트를 64×80 칸에 맞춘다 (피코 픽셀을 쓰지 않는다)."""
+    im = Image.open(os.path.join(ASSETS, "ape_sprite.png")).convert("RGBA")
+    im = im.crop(im.getbbox())
+    canvas = Image.new("RGBA", (64, 80), (0, 0, 0, 0))
+    canvas.alpha_composite(im, ((64 - im.width) // 2, 80 - im.height))
+    return canvas
 
 
 def pico_sprite(im, yawn, stretch, arms, fur=False):
@@ -323,11 +311,6 @@ def third_person(t, outside, cache):
     inside_bright = 0.45
     walking = t >= 15.0
     sheet_i = yawn_index(t)
-    if 6.8 <= t < 9.4 and sheet_i is None:
-        arms = math.sin(math.pi * min(1.0, (t - 6.8) / 2.4))
-        stretch = arms
-    if 7.0 <= t < 9.2 and sheet_i is None:
-        yawn = math.sin(math.pi * (t - 7.0) / 2.2)
     dress = smooth((t - 13.6) / 1.0)
     if walking:
         k = smooth((t - 15.0) / 4.0)
@@ -349,7 +332,7 @@ def third_person(t, outside, cache):
             sprite = cache["yawn"][sheet_i].resize((int(64 * scale), int(80 * scale)), Image.NEAREST)
         else:
             if "ape" not in cache:
-                cache["ape"] = ape_image("pico_down_0.png")
+                cache["ape"] = load_ape_sprite()
                 cache["dis"] = Image.open(os.path.join(ASSETS, "pico_down_0.png")).convert("RGBA")
             ape = pico_sprite(cache["ape"], yawn, stretch, arms, fur=True)
             if dress >= 1.0:
