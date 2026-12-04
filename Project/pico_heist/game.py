@@ -529,7 +529,7 @@ class Game:
         self.opening_ch = None
         self.opening_frame = (-1, None)
         if opening and os.path.exists(os.path.join("assets", "opening", "f00000.jpg")):
-            self._start_opening()
+            self.state = "title"
 
     def master_volume(self):
         return self.volume_steps / 10.0
@@ -592,6 +592,12 @@ class Game:
         self.opening_frame = (-1, None)
         self.state = "intro"
         self.timer = 2.2
+
+    def _draw_title(self):
+        self.img("title_bg.png").draw_to_origin(0, 0)
+        self.img("title_logo.png").draw(W / 2, H - 230, 760, 150)
+        if int(self.time * 2) % 2 == 0:
+            self.img("title_prompt.png").draw(W / 2, 150, 360, 64)
 
     def _draw_opening(self):
         idx = min(OPENING_FRAMES - 1, int(self.opening_t * OPENING_FPS))
@@ -1380,6 +1386,10 @@ class Game:
         if self.toast_timer > 0:
             self.toast_timer = max(0.0, self.toast_timer - dt)
 
+        if self.state == "title":
+            if "collect" in press:
+                self._start_opening()
+            return
         if self.state == "opening":
             self.opening_t += dt
             if self.opening_t >= OPENING_DUR or "collect" in press:
@@ -1720,6 +1730,9 @@ class Game:
     # ---------------------------------------------------------- render
     def render(self):
         clear_canvas()
+        if self.state == "title":
+            self._draw_title()
+            return
         if self.state == "opening":
             self._draw_opening()
             return

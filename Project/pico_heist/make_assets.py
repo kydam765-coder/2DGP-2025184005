@@ -651,6 +651,30 @@ def queue_arrow():
     return im
 
 
+def title_bg():
+    """메인 화면 배경 — 야간 축제 그림을 어둡게 눌러 제목이 잘 보이게 한다."""
+    im = bg_festival().convert("RGBA")
+    shade = Image.new("RGBA", im.size, (6, 10, 14, 150))
+    return Image.alpha_composite(im, shade).convert("RGB")
+
+
+def title_logo():
+    im = Image.new("RGBA", (760, 150), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    text(d, (380, 52), "피코의 캠핑장 습격", 64, (255, 240, 226, 255), anchor="mm", stroke=4)
+    text(d, (380, 118), "야간 축제 캠핑장 잠입 액션", 28, AMBER + (255,), anchor="mm", stroke=2)
+    return im
+
+
+def title_prompt():
+    im = Image.new("RGBA", (360, 64), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle([2, 2, 357, 61], 14, fill=(8, 18, 16, 225),
+                        outline=AMBER + (255,), width=2)
+    text(d, (180, 32), "E 키를 눌러 시작", 26, AMBER + (255,), anchor="mm")
+    return im
+
+
 def toast(s="음식 +1"):
     im = Image.new("RGBA", (150, 44), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
@@ -1409,6 +1433,9 @@ def build_all():
     bg_forest().convert("RGB").save(os.path.join(OUT, "bg_forest.png"))
     bg_lake().convert("RGB").save(os.path.join(OUT, "bg_lake.png"))
     bg_festival().convert("RGB").save(os.path.join(OUT, "bg_festival.png"))
+    title_bg().save(os.path.join(OUT, "title_bg.png"))
+    save(title_logo(), "title_logo.png")
+    save(title_prompt(), "title_prompt.png")
     bg_tent().convert("RGB").save(os.path.join(OUT, "bg_tent.png"))
     bg_lake_open().convert("RGB").save(os.path.join(OUT, "bg_lake_open.png"))
 
