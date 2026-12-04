@@ -8,7 +8,8 @@ import math
 import os
 import random
 
-from pico2d import (Mix_HaltChannel, Mix_PlayChannel, clear_canvas, draw_line,
+from pico2d import (Mix_HaltChannel, Mix_Pause, Mix_PauseMusic, Mix_PlayChannel,
+                    Mix_Resume, Mix_ResumeMusic, clear_canvas, draw_line,
                     draw_rectangle, load_image, load_music, load_wav)
 
 from maps import MAPS
@@ -561,6 +562,15 @@ class Game:
         for m in self.bgm.values():
             m.set_volume(int(36 * self.master_volume() * self.bgm_ratio() * factor))
 
+    def _set_audio_paused(self, on):
+        """일시정지하면 배경음과 효과음을 함께 멈추고, 풀면 같은 위치에서 이어 재생한다."""
+        if on:
+            Mix_PauseMusic()
+            Mix_Pause(-1)
+        else:
+            Mix_ResumeMusic()
+            Mix_Resume(-1)
+
     def _update_pause(self, press, menu_move):
         """일시정지 메뉴: W/S로 고르고, E로 실행, 사운드 조절은 A/D로 바꾼다."""
         if "menu_up" in press:
@@ -573,8 +583,10 @@ class Game:
         if "collect" in press:
             if self.pause_sel == 0:
                 self.paused = False
+                self._set_audio_paused(False)
             elif self.pause_sel == 1:
                 self.paused = False
+                self._set_audio_paused(False)
                 self.reset()
 
     def render_pause(self):
@@ -1468,6 +1480,7 @@ class Game:
         if "pause" in press:
             self.paused = not self.paused
             self.pause_sel = 0
+            self._set_audio_paused(self.paused)
             return
         if self.paused:
             self._update_pause(press, menu_move)
