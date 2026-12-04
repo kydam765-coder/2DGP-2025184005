@@ -98,7 +98,8 @@ HELP_PAGES = len(HELP_TEXT) + 1  # 마지막 쪽은 피코 소개 (게임 시작
 # 메인 화면 그림(assets/title_screen.png, 1672×941)에 그려진 버튼 가운데 좌표
 TITLE_IMG = (1672, 941)
 TITLE_BTN_START = (837.5, 542.5)     # START = 게임 시작
-TITLE_BTN_HELP = (838, 643.5)        # SETTINGS 자리 = 게임 소개 (QUIT은 아직 쓰지 않는다)
+TITLE_BTN_HELP = (838, 643.5)        # SETTINGS 자리 = 설정 화면
+TITLE_BTN_QUIT = (838, 734.5)        # QUIT 자리 = 게임 종료
 
 # ---- 썩은 음식
 GOOD_OUTDOOR = 2        # 1·2번 맵의 야외 정상 음식 수
@@ -641,15 +642,19 @@ class Game:
 
     def _update_menu(self, press):
         if self.state == "title":
-            if "menu_up" in press or "menu_down" in press:
-                self.title_sel = 1 - self.title_sel
+            if "menu_up" in press:
+                self.title_sel = (self.title_sel - 1) % 3
+            if "menu_down" in press:
+                self.title_sel = (self.title_sel + 1) % 3
             if "collect" in press:
                 if self.title_sel == 0:
                     self.state = "help"
                     self.help_page = 0
-                else:
+                elif self.title_sel == 1:
                     self.state = "settings"
                     self.settings_sel = 0
+                else:
+                    self.quit_requested = True
             return
         if self.state == "settings":
             if "pause" in press or ("collect" in press and self.settings_sel == 2):
@@ -681,12 +686,12 @@ class Game:
         self.img("title_screen.png").draw(W / 2, H / 2, W, H)
         sx, sy = W / TITLE_IMG[0], H / TITLE_IMG[1]
         start_x, start_y = TITLE_BTN_START[0] * sx, H - TITLE_BTN_START[1] * sy
-        help_x, help_y = TITLE_BTN_HELP[0] * sx, H - TITLE_BTN_HELP[1] * sy
         if self.title_sel == 0:
             self.img("title_frame_start.png").draw(start_x, start_y, 272, 74)
         else:
             self.img("title_dim_start.png").draw(start_x, start_y, 264, 65)
-            self.img("title_frame_help.png").draw(help_x, help_y, 252, 62)
+            bx, by = (TITLE_BTN_HELP if self.title_sel == 1 else TITLE_BTN_QUIT)
+            self.img("title_frame_help.png").draw(bx * sx, H - by * sy, 252, 62)
         if int(self.time * 2) % 2 == 0:
             self.img("title_prompt.png").draw(W / 2, 40, 360, 64)
 

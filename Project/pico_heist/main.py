@@ -6,7 +6,7 @@
 WASD 이동  ·  E 음식 줍기/텐트 출입/배 위 낚시 홀드→초록 구간에서 떼기/푸드트럭 1인칭 주문  ·  푸드트럭: E 메뉴판 열기 → A/D·좌우로 메뉴 선택 → E 주문하기 → 3초 카운트 → 영문 글자 입력 → 조리 → 접시 3개 셔플 → A/D 선택·E 확인(감지 OFF)  ·  Q 낚싯배 타기·낚시터 하선  ·  X 수풀 앉기  ·  R 다시 시작  ·  ESC 일시 정지 메뉴(계속 실행 · 다시 실행 · 사운드 조절)
 """
 import pico2d
-from pico2d import (SDLK_a, SDLK_d, SDLK_e, SDLK_LEFT, SDLK_LSHIFT,
+from pico2d import (SDLK_a, SDLK_d, SDLK_e, SDLK_LEFT, SDLK_LSHIFT, SDLK_RETURN, SDLK_SPACE,
                     SDLK_q, SDLK_RSHIFT, SDLK_RIGHT, SDLK_r, SDLK_x,
                     SDLK_s, SDLK_DOWN, SDLK_UP, SDLK_w, SDLK_ESCAPE,
                     SDL_KEYDOWN, SDL_KEYUP, SDL_QUIT, close_canvas,
@@ -20,7 +20,7 @@ KEYMAP = {
     SDLK_d: "right", SDLK_RIGHT: "right",
     SDLK_w: "up", SDLK_UP: "up",
     SDLK_s: "down", SDLK_DOWN: "down",
-    SDLK_e: "collect",
+    SDLK_e: "collect", SDLK_RETURN: "collect", SDLK_SPACE: "collect",
     SDLK_x: "sit",
     SDLK_q: "boat",
     SDLK_r: "restart",
@@ -36,7 +36,9 @@ MENU_MOVE = {SDLK_a: -1, SDLK_LEFT: -1, SDLK_d: 1, SDLK_RIGHT: 1}
 # 메인 메뉴·게임 소개 화면: W/S로 고르고 E로 확인, A/D로 쪽을 넘긴다.
 MENU_KEYS = {SDLK_w: "menu_up", SDLK_UP: "menu_up", SDLK_s: "menu_down", SDLK_DOWN: "menu_down",
              SDLK_a: "menu_left", SDLK_LEFT: "menu_left", SDLK_d: "menu_right", SDLK_RIGHT: "menu_right",
-             SDLK_e: "collect"}
+             SDLK_e: "collect", SDLK_RETURN: "collect", SDLK_SPACE: "collect"}
+# 확인 키: Enter·Space (E도 그대로 된다)
+CONFIRM_KEYS = (SDLK_e, SDLK_RETURN, SDLK_SPACE)
 # collect(E)는 음식 줍기엔 press, 낚시 게이지엔 hold 로 둘 다 필요하다.
 HOLDS = {"left", "right", "up", "down", "sprint", "collect"}
 
@@ -72,7 +74,7 @@ def main():
                         press.add("menu_up")
                     elif e.key in (SDLK_s, SDLK_DOWN):
                         press.add("menu_down")
-                    elif e.key == SDLK_e:
+                    elif e.key in CONFIRM_KEYS:
                         press.add("collect")
                     elif e.key in MENU_MOVE:
                         menu_move = MENU_MOVE[e.key]
@@ -84,7 +86,7 @@ def main():
                         if ch is not None:
                             typed.append(ch)
                     elif game.order_stage in ("menu", "pick"):
-                        if e.key == SDLK_e:
+                        if e.key in CONFIRM_KEYS:
                             press.add("collect")   # 주문하기/접시 선택
                         else:
                             mv = MENU_MOVE.get(e.key)

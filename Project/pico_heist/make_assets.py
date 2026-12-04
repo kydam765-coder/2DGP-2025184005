@@ -760,7 +760,7 @@ def settings_label(s, on):
 def help_footer():
     im = Image.new("RGBA", (520, 44), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    text(d, (260, 22), "E 다음 · A 이전 · ESC 메뉴로", 20, (220, 214, 200, 255), anchor="mm")
+    text(d, (260, 22), "Enter 다음 · A 이전 · ESC 메뉴로", 20, (220, 214, 200, 255), anchor="mm")
     return im
 
 
@@ -769,7 +769,7 @@ def title_prompt():
     d = ImageDraw.Draw(im)
     d.rounded_rectangle([2, 2, 357, 61], 14, fill=(8, 18, 16, 225),
                         outline=AMBER + (255,), width=2)
-    text(d, (180, 32), "W / S 선택 · E 확인", 24, AMBER + (255,), anchor="mm")
+    text(d, (180, 32), "W / S 선택 · Enter 확인", 24, AMBER + (255,), anchor="mm")
     return im
 
 
@@ -1198,20 +1198,20 @@ def pause_button(key, label, selected=False):
 def pause_hint():
     im = Image.new("RGBA", (460, 40), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    text(d, (230, 20), "W/S 선택 · E 확인 · A/D 음량 조절", 16, MUTED + (255,),
+    text(d, (230, 20), "W/S 선택 · Enter 확인 · A/D 음량 조절", 16, MUTED + (255,),
          anchor="mm", bold=False)
     return im
 
 
 def opening_skip_hint():
-    """오프닝 오른쪽 아래의 건너뛰기 안내 — E 키 표시."""
+    """오프닝 오른쪽 아래의 건너뛰기 안내 — Enter 키 표시."""
     im = Image.new("RGBA", (220, 44), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     d.rounded_rectangle([2, 2, 217, 41], 12, fill=(8, 18, 16, 210),
                         outline=AMBER + (220,), width=2)
-    d.rounded_rectangle([12, 10, 40, 34], 6, fill=AMBER + (245,))
-    text(d, (26, 22), "E", 16, (26, 36, 26, 255), anchor="mm")
-    text(d, (52, 22), "건너뛰기", 18, CREAM + (255,), anchor="lm")
+    d.rounded_rectangle([10, 10, 74, 34], 6, fill=AMBER + (245,))
+    text(d, (42, 22), "Enter", 14, (26, 36, 26, 255), anchor="mm")
+    text(d, (84, 22), "건너뛰기", 17, CREAM + (255,), anchor="lm")
     return im
 
 
