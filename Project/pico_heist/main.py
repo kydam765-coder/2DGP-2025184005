@@ -111,6 +111,8 @@ def main():
         last = now
 
         game.update(dt, hold, press, "".join(typed), menu_move)
+        if game.quit_requested:
+            running = False
         game.render()
         if game.paused:
             game.render_pause()

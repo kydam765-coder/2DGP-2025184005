@@ -1154,9 +1154,9 @@ def pause_overlay():
 
 def pause_panel():
     """일시정지 메뉴 판."""
-    im = Image.new("RGBA", (460, 360), (0, 0, 0, 0))
+    im = Image.new("RGBA", (460, 500), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    d.rounded_rectangle([2, 2, 457, 357], 18, fill=(8, 18, 16, 240),
+    d.rounded_rectangle([2, 2, 457, 497], 18, fill=(8, 18, 16, 240),
                         outline=AMBER + (255,), width=3)
     text(d, (230, 26), "일시 정지", 30, AMBER + (255,), anchor="ma")
     d.line([60, 78, 400, 78], fill=AMBER + (120,), width=1)
@@ -1610,7 +1610,8 @@ def build_all():
     save(opening_skip_hint(), "hud_opening_skip.png")
     save(pause_overlay(), "pause_overlay.png")
     save(pause_panel(), "pause_panel.png")
-    for key, label in (("resume", "계속 실행"), ("restart", "다시 실행"), ("sound", "사운드 조절")):
+    for key, label in (("resume", "계속 실행"), ("restart", "다시 실행"), ("menu", "메인 화면으로"),
+                       ("quit", "게임 종료"), ("sound", "사운드 조절")):
         save(pause_button(key, label, False), f"pause_btn_{key}.png")
         save(pause_button(key, label, True), f"pause_btn_{key}_sel.png")
     save(pause_hint(), "pause_hint.png")

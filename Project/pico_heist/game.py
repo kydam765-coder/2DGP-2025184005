@@ -8,7 +8,7 @@ import math
 import os
 import random
 
-from pico2d import (Mix_HaltChannel, Mix_Pause, Mix_PauseMusic, Mix_PlayChannel,
+from pico2d import (Mix_HaltChannel, Mix_HaltMusic, Mix_Pause, Mix_PauseMusic, Mix_PlayChannel,
                     Mix_Resume, Mix_ResumeMusic, clear_canvas, draw_line,
                     draw_rectangle, load_image, load_music, load_wav)
 
@@ -505,7 +505,8 @@ class Game:
             os.sys.path.insert(0, base)
         os.chdir(base)          # pico2d 는 상대 경로로 이미지를 읽는다
         self.paused = False
-        self.pause_sel = 0
+        self.pause_sel = 0           # 0 계속 실행 · 1 다시 실행 · 2 메인 화면으로 · 3 게임 종료 · 4 사운드 조절
+        self.quit_requested = False
         self.volume_steps = 10       # 사운드 조절 단계 (0~10)
         self.bgm_steps = 10          # 설정 화면의 배경음 단계 (0~10)
         self.sfx_steps = 10          # 설정 화면의 효과음 단계 (0~10)
@@ -571,13 +572,17 @@ class Game:
             Mix_ResumeMusic()
             Mix_Resume(-1)
 
+    def _halt_audio(self):
+        Mix_HaltMusic()
+        Mix_HaltChannel(-1)
+
     def _update_pause(self, press, menu_move):
         """일시정지 메뉴: W/S로 고르고, E로 실행, 사운드 조절은 A/D로 바꾼다."""
         if "menu_up" in press:
-            self.pause_sel = (self.pause_sel - 1) % 3
+            self.pause_sel = (self.pause_sel - 1) % 5
         if "menu_down" in press:
-            self.pause_sel = (self.pause_sel + 1) % 3
-        if menu_move and self.pause_sel == 2:
+            self.pause_sel = (self.pause_sel + 1) % 5
+        if menu_move and self.pause_sel == 4:
             self.volume_steps = max(0, min(10, self.volume_steps + menu_move))
             self._apply_volume()
         if "collect" in press:
@@ -588,18 +593,27 @@ class Game:
                 self.paused = False
                 self._set_audio_paused(False)
                 self.reset()
+            elif self.pause_sel == 2:
+                self.paused = False
+                self.reset()
+                self._halt_audio()
+                self.state = "title"
+                self.title_sel = 0
+            elif self.pause_sel == 3:
+                self.quit_requested = True
 
     def render_pause(self):
         self.img("pause_overlay.png").draw(W / 2, H / 2, W, H)
-        self.img("pause_panel.png").draw(W / 2, H / 2, 460, 360)
-        for i, (key, y) in enumerate((("resume", 400), ("restart", 330), ("sound", 260))):
+        self.img("pause_panel.png").draw(W / 2, H / 2, 460, 500)
+        buttons = (("resume", 470), ("restart", 405), ("menu", 340), ("quit", 275), ("sound", 210))
+        for i, (key, y) in enumerate(buttons):
             suffix = "_sel" if i == self.pause_sel else ""
             self.img("pause_btn_%s%s.png" % (key, suffix)).draw(W / 2, y, 340, 60)
         for i in range(10):
             x0 = 473 + i * 34
             col = (233, 166, 63) if i < self.volume_steps else (58, 70, 62)
-            draw_rectangle(x0, 180, x0 + 28, 200, *col, filled=True)
-        self.img("pause_hint.png").draw(W / 2, 140, 460, 40)
+            draw_rectangle(x0, 160, x0 + 28, 180, *col, filled=True)
+        self.img("pause_hint.png").draw(W / 2, 130, 460, 40)
 
     def _start_opening(self):
         """처음 실행할 때 동굴 오프닝을 보여준다 (프레임은 JPEG, 소리는 WAV)."""
