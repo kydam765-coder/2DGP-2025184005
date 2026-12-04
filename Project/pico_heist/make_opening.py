@@ -27,7 +27,8 @@ SR = 22050
 FONT = "C:/Windows/Fonts/malgunbd.ttf"
 ARCH = (640, 650)  # 동굴 입구 안쪽 바닥 중심 (입구는 잔디 바닥까지 뚫려 있다)
 YAWN_SHEET = os.path.join(ASSETS, "yawn_sheet.png")  # 하품 동작 시트 (9프레임, 가로로 나란히)
-YAWN_CELL = 64
+WALK_SHEET = os.path.join(ASSETS, "walk_sheet.png")  # 변장한 피코 걷기 시트 (9프레임, 가로로 나란히)
+SHEET_CELL = 64
 
 
 def lerp(a, b, t):
@@ -193,11 +194,6 @@ def make_outside():
     return im.filter(ImageFilter.GaussianBlur(0.6))
 
 
-def load_pico(name, scale):
-    im = Image.open(os.path.join(ASSETS, name)).convert("RGBA")
-    return im.resize((int(im.width * scale), int(im.height * scale)), Image.NEAREST)
-
-
 def load_ape_sprite():
     """변장 전 유인원 — 사용자가 보내 준 유인원 스프라이트를 64×80 칸에 맞춘다 (피코 픽셀을 쓰지 않는다)."""
     im = Image.open(os.path.join(ASSETS, "ape_sprite.png")).convert("RGBA")
@@ -273,11 +269,11 @@ def first_person(t, cave):
     return Image.composite(crop, Image.new("RGB", (W, H), (0, 0, 0)), mask)
 
 
-def load_yawn_frames():
-    """하품 시트를 9프레임으로 나눠 64×80 칸에 맞춘다 (모든 프레임에 같은 축척)."""
-    sheet = Image.open(YAWN_SHEET).convert("RGBA")
-    cells = [sheet.crop((i * YAWN_CELL, 0, (i + 1) * YAWN_CELL, sheet.height))
-             for i in range(sheet.width // YAWN_CELL)]
+def load_sheet_frames(path):
+    """동작 시트를 9프레임으로 나눠 64×80 칸에 맞춘다 (모든 프레임에 같은 축척)."""
+    sheet = Image.open(path).convert("RGBA")
+    cells = [sheet.crop((i * SHEET_CELL, 0, (i + 1) * SHEET_CELL, sheet.height))
+             for i in range(sheet.width // SHEET_CELL)]
     boxes = [c.getbbox() for c in cells if c.getbbox()]
     x0 = min(b[0] for b in boxes)
     y0 = min(b[1] for b in boxes)
@@ -319,16 +315,18 @@ def third_person(t, outside, cache):
         inside_bright = 0.45 + 0.55 * smooth((t - 15.0) / 1.0)
     bob = 0.0 if walking else 1.5 * math.sin(2 * math.pi * t / 1.8)
     wobble = 2.0 * math.sin(t * 40) if 13.6 <= t < 14.6 else 0.0
-    step_frame = int(t / 0.4) % 2
+    walk_i = int(t / 0.1) % 9
     key = (round(yawn, 2), round(stretch, 2), round(dress, 2), round(scale, 2), walking,
-           step_frame if walking else 0, sheet_i)
+           walk_i if walking else 0, sheet_i)
     sprite = cache.get(key)
     if sprite is None:
         if walking:
-            sprite = load_pico("pico_down_%d.png" % step_frame, scale)
+            if "walk" not in cache:
+                cache["walk"] = load_sheet_frames(WALK_SHEET)
+            sprite = cache["walk"][walk_i].resize((int(64 * scale), int(80 * scale)), Image.NEAREST)
         elif sheet_i is not None:
             if "yawn" not in cache:
-                cache["yawn"] = load_yawn_frames()
+                cache["yawn"] = load_sheet_frames(YAWN_SHEET)
             sprite = cache["yawn"][sheet_i].resize((int(64 * scale), int(80 * scale)), Image.NEAREST)
         else:
             if "ape" not in cache:
