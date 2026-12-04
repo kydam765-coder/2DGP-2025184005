@@ -203,52 +203,6 @@ def make_gurgle():
     return normalize(out, 0.8)
 
 
-def make_crowd():
-    """3번 맵 축제 — 멀리서 여러 사람이 웅성이고 가끔 웃는 소리 (8초, 루프로 재생한다).
-
-    목소리를 직접 합성하지 않고, 대역이 좁은 잡음을 음절 박자로 끊어 웅성거림을 만든다.
-    웃음은 외부 효과음(sfx_laugh.wav)을 BGM에 섞어서 넣는다 (make_assets.mix_laugh_into_bgm3).
-    """
-    dur = 8.0
-    n = int(dur * SR)
-    track = [0.0] * n
-    rnd = random.Random(41)
-    for _ in range(5):
-        filt = BandPass()
-        center = rnd.uniform(380, 700)
-        gain = rnd.uniform(0.5, 1.0)
-        rate = rnd.uniform(3.2, 5.0)
-        ph = rnd.uniform(0, 6.28)
-        phrases = []
-        t = rnd.uniform(0.0, 0.8)
-        while t < dur:
-            length = rnd.uniform(0.6, 1.5)
-            phrases.append((t, t + length))
-            t += length + rnd.uniform(0.3, 1.0)
-        pi = 0
-        for i in range(n):
-            t = i / SR
-            if i % 64 == 0:
-                filt.set(center * (1 + 0.15 * math.sin(2 * math.pi * 0.4 * t + ph)), 1.6)
-            while pi < len(phrases) and t > phrases[pi][1]:
-                pi += 1
-            if pi >= len(phrases):
-                break
-            s, e = phrases[pi]
-            if t < s:
-                continue
-            x = (t - s) / (e - s)
-            syl = 0.55 + 0.45 * max(0.0, math.sin(2 * math.pi * rate * t + ph))
-            a = math.sin(math.pi * x) ** 0.7 * syl * syl
-            track[i] += filt.run(rnd.uniform(-1, 1)) * a * gain * 2.2
-
-    fade = int(0.15 * SR)
-    for i in range(fade):
-        track[i] *= i / fade
-        track[n - 1 - i] *= i / fade
-    return normalize(track, 0.6)
-
-
 if __name__ == "__main__":
     save("yawn_real.wav", make_yawn())
     save("gurgle_real.wav", make_gurgle())
