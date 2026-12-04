@@ -506,6 +506,9 @@ class Game:
         self.paused = False
         self.pause_sel = 0
         self.volume_steps = 10       # 사운드 조절 단계 (0~10)
+        self.bgm_steps = 10          # 설정 화면의 배경음 단계 (0~10)
+        self.sfx_steps = 10          # 설정 화면의 효과음 단계 (0~10)
+        self.settings_sel = 0        # 설정 화면 선택: 0 배경음, 1 효과음, 2 뒤로
         self.sfx_base = {}
         self.sfx = {}
         self.snore_channel = None
@@ -543,14 +546,20 @@ class Game:
 
     def _apply_volume(self):
         for name, w in self.sfx.items():
-            w.set_volume(int(self.sfx_base.get(name, 64) * self.master_volume()))
+            w.set_volume(int(self.sfx_base.get(name, 64) * self.master_volume() * self.sfx_ratio()))
         self._apply_bgm_volume()
+
+    def sfx_ratio(self):
+        return self.sfx_steps / 10.0
+
+    def bgm_ratio(self):
+        return self.bgm_steps / 10.0
 
     def _apply_bgm_volume(self):
         """텐트 안에서는 배경음을 낮춰 코골이가 잘 들리게 한다."""
         factor = 0.4 if getattr(self, "in_tent", False) else 1.0
         for m in self.bgm.values():
-            m.set_volume(int(36 * self.master_volume() * factor))
+            m.set_volume(int(36 * self.master_volume() * self.bgm_ratio() * factor))
 
     def _update_pause(self, press, menu_move):
         """일시정지 메뉴: W/S로 고르고, E로 실행, 사운드 조절은 A/D로 바꾼다."""
@@ -606,10 +615,27 @@ class Game:
                 self.title_sel = 1 - self.title_sel
             if "collect" in press:
                 if self.title_sel == 0:
-                    self._start_opening()
-                else:
                     self.state = "help"
                     self.help_page = 0
+                else:
+                    self.state = "settings"
+                    self.settings_sel = 0
+            return
+        if self.state == "settings":
+            if "pause" in press or ("collect" in press and self.settings_sel == 2):
+                self.state = "title"
+                return
+            if "menu_up" in press:
+                self.settings_sel = (self.settings_sel - 1) % 3
+            if "menu_down" in press:
+                self.settings_sel = (self.settings_sel + 1) % 3
+            step = (1 if "menu_right" in press else 0) - (1 if "menu_left" in press else 0)
+            if step and self.settings_sel == 0:
+                self.bgm_steps = max(0, min(10, self.bgm_steps + step))
+                self._apply_volume()
+            elif step and self.settings_sel == 1:
+                self.sfx_steps = max(0, min(10, self.sfx_steps + step))
+                self._apply_volume()
             return
         if "pause" in press:
             self.state = "title"
@@ -633,6 +659,21 @@ class Game:
             self.img("title_frame_help.png").draw(help_x, help_y, 252, 62)
         if int(self.time * 2) % 2 == 0:
             self.img("title_prompt.png").draw(W / 2, 40, 360, 64)
+
+    def _draw_settings(self):
+        self.img("title_bg.png").draw_to_origin(0, 0)
+        self.img("help_panel.png").draw(W / 2, H / 2, 900, 470)
+        self.img("settings_title.png").draw(W / 2, H / 2 + 170, 200, 60)
+        rows = (("settings_bgm", self.bgm_steps, 430), ("settings_sfx", self.sfx_steps, 330))
+        for i, (name, steps, y) in enumerate(rows):
+            suffix = "_on" if self.settings_sel == i else ""
+            self.img(name + suffix + ".png").draw(W / 2 - 170, y, 220, 60)
+            for j in range(10):
+                x0 = W / 2 - 20 + j * 30
+                col = (233, 166, 63) if j < steps else (58, 70, 62)
+                draw_rectangle(x0, y - 12, x0 + 24, y + 12, *col, filled=True)
+        suffix = "_on" if self.settings_sel == 2 else ""
+        self.img("menu_back%s.png" % suffix).draw(W / 2, 200, 330, 76)
 
     def _draw_help(self):
         self.img("title_bg.png").draw_to_origin(0, 0)
@@ -1420,7 +1461,7 @@ class Game:
     # ---------------------------------------------------------- update
     def update(self, dt, hold=frozenset(), press=frozenset(), typed="",
                menu_move=0):
-        if self.state in ("title", "help"):
+        if self.state in ("title", "help", "settings"):
             self.time += dt
             self._update_menu(press)
             return
@@ -1783,6 +1824,9 @@ class Game:
             return
         if self.state == "help":
             self._draw_help()
+            return
+        if self.state == "settings":
+            self._draw_settings()
             return
         if self.state == "opening":
             self._draw_opening()

@@ -62,7 +62,7 @@ def main():
                     press.add("pause")
                     hold.clear()
                     continue
-                if game.state in ("title", "help") and not game.paused:
+                if game.state in ("title", "help", "settings") and not game.paused:
                     act = MENU_KEYS.get(e.key)
                     if act is not None:
                         press.add(act)

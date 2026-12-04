@@ -728,6 +728,19 @@ def help_pico():
     return im
 
 
+def settings_title():
+    im = Image.new("RGBA", (200, 60), (0, 0, 0, 0))
+    text(ImageDraw.Draw(im), (100, 30), "설정", 40, AMBER + (255,), anchor="mm")
+    return im
+
+
+def settings_label(s, on):
+    im = Image.new("RGBA", (220, 60), (0, 0, 0, 0))
+    col = AMBER + (255,) if on else (226, 220, 206, 255)
+    text(ImageDraw.Draw(im), (10, 30), s, 30, col, anchor="lm")
+    return im
+
+
 def help_footer():
     im = Image.new("RGBA", (520, 44), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
@@ -1515,6 +1528,13 @@ def build_all():
     save(help_rules(), "help_rules.png")
     save(help_pico(), "help_pico.png")
     save(help_footer(), "help_footer.png")
+    save(settings_title(), "settings_title.png")
+    save(settings_label("배경음", False), "settings_bgm.png")
+    save(settings_label("배경음", True), "settings_bgm_on.png")
+    save(settings_label("효과음", False), "settings_sfx.png")
+    save(settings_label("효과음", True), "settings_sfx_on.png")
+    save(menu_button("뒤로", False), "menu_back.png")
+    save(menu_button("뒤로", True), "menu_back_on.png")
     bg_tent().convert("RGB").save(os.path.join(OUT, "bg_tent.png"))
     bg_lake_open().convert("RGB").save(os.path.join(OUT, "bg_lake_open.png"))
 
