@@ -90,10 +90,10 @@ OPENING_FPS = 24
 OPENING_FRAMES = 470
 OPENING_DUR = OPENING_FRAMES / OPENING_FPS
 OPENING_SKIP_HINT_AT = 1.0   # 이 시간부터 화면 오른쪽 아래에 E 건너뛰기 안내를 보여준다
-HELP_TEXT = ("help_text_map1.png", "help_text_map2.png", "help_text_map3.png",
-             "help_text_goal.png", "help_text_detect.png")       # 게임 소개 글 (쪽마다)
-HELP_SHOT = ("help_shot_map1.png", "help_shot_map2.png", "help_shot_map3.png",
-             "help_shot_map1.png", "help_shot_gauge.png")        # 글 옆 게임 화면 캡처
+HELP_TEXT = ("help_text_goal.png", "help_text_detect.png", "help_text_map1.png",
+             "help_text_map2.png", "help_text_map3.png")         # 게임 소개 글 (쪽마다)
+HELP_SHOT = ("help_shot_map1.png", "help_shot_gauge.png", "help_shot_map1.png",
+             "help_shot_map2.png", "help_shot_map3.png")         # 글 옆 게임 화면 캡처
 HELP_PAGES = len(HELP_TEXT) + 1  # 마지막 쪽은 피코 소개 (게임 시작 버튼이 함께 나온다)
 # 메인 화면 그림(assets/title_screen.png, 1672×941)에 그려진 버튼 가운데 좌표
 TITLE_IMG = (1672, 941)
