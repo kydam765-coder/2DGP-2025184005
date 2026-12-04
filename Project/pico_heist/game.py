@@ -90,7 +90,11 @@ OPENING_FPS = 24
 OPENING_FRAMES = 470
 OPENING_DUR = OPENING_FRAMES / OPENING_FPS
 OPENING_SKIP_HINT_AT = 1.0   # 이 시간부터 화면 오른쪽 아래에 E 건너뛰기 안내를 보여준다
-HELP_PAGES = 2               # 게임 소개 페이지 수 (1쪽 게임 룰, 2쪽 피코 소개)
+HELP_TEXT = ("help_text_map1.png", "help_text_map2.png", "help_text_map3.png",
+             "help_text_goal.png", "help_text_detect.png")       # 게임 소개 글 (쪽마다)
+HELP_SHOT = ("help_shot_map1.png", "help_shot_map2.png", "help_shot_map3.png",
+             "help_shot_map1.png", "help_shot_gauge.png")        # 글 옆 게임 화면 캡처
+HELP_PAGES = len(HELP_TEXT) + 1  # 마지막 쪽은 피코 소개 (게임 시작 버튼이 함께 나온다)
 # 메인 화면 그림(assets/title_screen.png, 1672×941)에 그려진 버튼 가운데 좌표
 TITLE_IMG = (1672, 941)
 TITLE_BTN_START = (837.5, 542.5)     # START = 게임 시작
@@ -704,8 +708,9 @@ class Game:
     def _draw_help(self):
         self.img("title_bg.png").draw_to_origin(0, 0)
         self.img("help_panel.png").draw(W / 2, H / 2 + 10, 900, 470)
-        if self.help_page == 0:
-            self.img("help_rules.png").draw(W / 2, H / 2 + 10, 860, 380)
+        if self.help_page < len(HELP_TEXT):
+            self.img(HELP_TEXT[self.help_page]).draw(W / 2 - 200, H / 2 + 10, 440, 380)
+            self.img(HELP_SHOT[self.help_page]).draw(W / 2 + 230, H / 2 + 30, 380, 214)
         else:
             peek = self.img("pico_peek.png")
             peek.draw(W / 2 - 290, H / 2 + 40, peek.w * 4, peek.h * 4)

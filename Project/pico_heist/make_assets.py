@@ -698,20 +698,36 @@ def help_panel():
     return im
 
 
-def help_rules():
-    im = Image.new("RGBA", (860, 380), (0, 0, 0, 0))
+HELP_TEXT_PAGES = (
+    ("help_text_map1.png", "맵 1 · 숲속 캠핑장",
+     ["캠핑장 깊은 숲에서 잠입이 시작됩니다.", "수풀이 많아 몸을 숨기기 좋아요.", "",
+      "[서브맵] 텐트 안", "텐트 안에 들어가 잠시 쉴 수 있어요.",
+      "텐트 안에서는 코골이 소리가 들려요."]),
+    ("help_text_map2.png", "맵 2 · 호숫가 캠핑장",
+     ["호수 옆에 캠핑장이 펼쳐져 있어요.", "사람들이 낚시를 즐기고 있어요.", "",
+      "[서브맵] 호숫가 낚시배", "낚싯배를 타고 호수로 나갈 수 있어요.",
+      "낚싯대로 물고기도 잡아 보세요."]),
+    ("help_text_map3.png", "맵 3 · 야간 축제 캠핑장",
+     ["불빛이 가득한 야간 축제 장소예요.", "사람이 많아서 들키기 쉬워요.", "",
+      "[서브맵] 심야 푸드트럭", "푸드트럭에서 음식을 주문할 수 있어요.",
+      "글자를 입력하고 접시를 고르면 음식을 받아요."]),
+    ("help_text_goal.png", "목표",
+     ["맵마다 정상 음식 3개를 훔치면 성공!", "",
+      "운이 나쁘면 썩은 음식을 훔칠 수도 있어요.", "썩은 음식은 진짜 음식이 아니에요.",
+      "정상 음식만 골라 훔치세요."]),
+    ("help_text_detect.png", "감지 게이지",
+     ["캠퍼에게 가까이 다가가면", "감지 게이지가 올라요.", "",
+      "게이지가 가득 차면 캠퍼가 추격을 시작해요.", "추격이 시작되면 도망치세요!", "",
+      "수풀에 앉으면(X) 몸을 숨길 수 있어요."]),
+)
+
+
+def help_text(title, lines):
+    im = Image.new("RGBA", (440, 380), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    text(d, (30, 20), "게임 룰", 34, AMBER + (255,))
-    lines = ["1. 캠핑장 음식 15개를 몰래 훔쳐 나오세요.",
-             "2. 그중 진짜 음식 3개를 모으면 성공입니다.",
-             "3. 캠퍼에게 들키면 감지 게이지가 오릅니다.",
-             "    게이지가 가득 차면 쫓기기 시작합니다.",
-             "4. 수풀에 앉으면(X) 몸을 숨길 수 있습니다.",
-             "5. 푸드트럭에서 E로 주문하세요.",
-             "    글자 입력과 접시 고르기에 성공해야 합니다.",
-             "    실패하면 감지 게이지가 오릅니다."]
+    text(d, (0, 20), title, 30, AMBER + (255,))
     for i, s in enumerate(lines):
-        text(d, (30, 98 + i * 34), s, 22, (240, 234, 222, 255))
+        text(d, (0, 92 + i * 40), s, 21, (240, 234, 222, 255))
     return im
 
 
@@ -1525,7 +1541,8 @@ def build_all():
     save(menu_button("게임 시작", False, True), "menu_start.png")
     save(menu_button("게임 시작", True, True), "menu_start_on.png")
     save(help_panel(), "help_panel.png")
-    save(help_rules(), "help_rules.png")
+    for name, title, lines in HELP_TEXT_PAGES:
+        save(help_text(title, lines), name)
     save(help_pico(), "help_pico.png")
     save(help_footer(), "help_footer.png")
     save(settings_title(), "settings_title.png")
