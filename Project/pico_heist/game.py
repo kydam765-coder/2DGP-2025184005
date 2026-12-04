@@ -529,7 +529,7 @@ class Game:
         self.opening_t = 0.0
         self.opening_ch = None
         self.opening_frame = (-1, None)
-        self.title_sel = 0            # 메인 메뉴 선택: 0 게임 소개, 1 게임 시작
+        self.title_sel = 0            # 메인 메뉴 선택: 0 게임 시작, 1 게임 소개
         self.help_page = 0            # 게임 소개 페이지
         if opening and os.path.exists(os.path.join("assets", "opening", "f00000.jpg")):
             self.state = "title"
@@ -602,10 +602,10 @@ class Game:
                 self.title_sel = 1 - self.title_sel
             if "collect" in press:
                 if self.title_sel == 0:
+                    self._start_opening()
+                else:
                     self.state = "help"
                     self.help_page = 0
-                else:
-                    self._start_opening()
             return
         if "pause" in press:
             self.state = "title"
@@ -621,16 +621,16 @@ class Game:
         self.img("title_bg.png").draw_to_origin(0, 0)
         bush = self.img("prop_bush.png")
         peek = self.img("pico_peek.png")
-        by = 200
-        k = 6
+        k = 5
         bw, bh = bush.w * k, bush.h * k
-        peek.draw(W / 2, by + bh / 2 + peek.h * k * 0.30, peek.w * k, peek.h * k)
-        bush.draw(W / 2, by, bw, bh)
-        self.img("title_logo.png").draw(W / 2, H - 80, 760, 150)
-        help_btn = "menu_help_on.png" if self.title_sel == 0 else "menu_help.png"
-        start_btn = "menu_start_on.png" if self.title_sel == 1 else "menu_start.png"
-        self.img(help_btn).draw(W - 230, 380, 300, 64)
-        self.img(start_btn).draw(W - 230, 300, 300, 64)
+        bx, by = 190, 150
+        peek.draw(bx, by + bh / 2 + peek.h * k * 0.30, peek.w * k, peek.h * k)
+        bush.draw(bx, by, bw, bh)
+        self.img("title_logo.png").draw(W / 2, H - 190, 760, 360)
+        start_btn = "menu_start_on.png" if self.title_sel == 0 else "menu_start.png"
+        help_btn = "menu_help_on.png" if self.title_sel == 1 else "menu_help.png"
+        self.img(start_btn).draw(W / 2, 270, 330, 76)
+        self.img(help_btn).draw(W / 2, 178, 330, 76)
         if int(self.time * 2) % 2 == 0:
             self.img("title_prompt.png").draw(W / 2, 60, 360, 64)
 

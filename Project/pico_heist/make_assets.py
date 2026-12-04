@@ -652,20 +652,37 @@ def queue_arrow():
 
 
 def title_bg():
-    """메인 화면 배경 — 밤 숲을 어둡게 눌러 가운데 수풀 속 피코가 잘 보이게 한다."""
-    im = bg_forest().convert("RGBA")
-    shade = Image.new("RGBA", im.size, (6, 10, 14, 170))
+    """메인 화면 배경 — 야간 축제 장면을 살짝 눌러 로고와 버튼이 잘 보이게 한다."""
+    im = bg_festival().convert("RGBA")
+    shade = Image.new("RGBA", im.size, (8, 12, 30, 90))
     return Image.alpha_composite(im, shade).convert("RGB")
 
 
-def menu_button(label, on):
-    im = Image.new("RGBA", (300, 64), (0, 0, 0, 0))
+def title_logo():
+    """메인 로고 — 노란 둥근 글씨 PICO와 나무 간판 위 제목."""
+    im = Image.new("RGBA", (760, 360), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    fill = (30, 44, 36, 240) if on else (10, 18, 16, 200)
-    d.rounded_rectangle([2, 2, 297, 61], 14, fill=fill,
-                        outline=AMBER + (255,), width=3 if on else 1)
-    col = AMBER + (255,) if on else (200, 196, 184, 255)
-    text(d, (150, 32), label, 26, col, anchor="mm")
+    text(d, (380, 150), "PICO", 200, (246, 190, 70, 255), anchor="mm",
+         stroke=14, stroke_fill=(44, 30, 20, 255))
+    d.rounded_rectangle([110, 262, 650, 336], 26, fill=(176, 128, 72, 255),
+                        outline=(44, 30, 20, 255), width=7)
+    text(d, (380, 299), "피코의 캠핑장 습격", 40, (44, 28, 16, 255), anchor="mm")
+    return im
+
+
+def menu_button(label, on, icon=False):
+    im = Image.new("RGBA", (330, 76), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    fill = (58, 44, 22, 235) if on else (36, 32, 36, 215)
+    d.rounded_rectangle([3, 3, 326, 72], 18, fill=fill,
+                        outline=(255, 214, 110, 255) if on else (96, 86, 78, 255),
+                        width=4 if on else 2)
+    x = 165
+    if icon:
+        d.polygon([(88, 26), (88, 50), (110, 38)], fill=(255, 214, 110, 255))
+        x = 200
+    col = (255, 214, 110, 255) if on else (226, 220, 206, 255)
+    text(d, (x, 38), label, 30, col, anchor="mm")
     return im
 
 
@@ -711,14 +728,6 @@ def help_footer():
     im = Image.new("RGBA", (520, 44), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     text(d, (260, 22), "E 다음 · A 이전 · ESC 메뉴로", 20, (220, 214, 200, 255), anchor="mm")
-    return im
-
-
-def title_logo():
-    im = Image.new("RGBA", (760, 150), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    text(d, (380, 52), "피코의 캠핑장 습격", 64, (255, 240, 226, 255), anchor="mm", stroke=4)
-    text(d, (380, 118), "야간 축제 캠핑장 잠입 액션", 28, AMBER + (255,), anchor="mm", stroke=2)
     return im
 
 
@@ -1494,8 +1503,8 @@ def build_all():
     save(title_prompt(), "title_prompt.png")
     save(menu_button("게임 소개", False), "menu_help.png")
     save(menu_button("게임 소개", True), "menu_help_on.png")
-    save(menu_button("게임 시작", False), "menu_start.png")
-    save(menu_button("게임 시작", True), "menu_start_on.png")
+    save(menu_button("게임 시작", False, True), "menu_start.png")
+    save(menu_button("게임 시작", True, True), "menu_start_on.png")
     save(help_panel(), "help_panel.png")
     save(help_rules(), "help_rules.png")
     save(help_pico(), "help_pico.png")
