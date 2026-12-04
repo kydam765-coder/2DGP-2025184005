@@ -26,6 +26,8 @@ DUR = 19.6
 SR = 22050
 FONT = "C:/Windows/Fonts/malgunbd.ttf"
 ARCH = (640, 650)  # 동굴 입구 안쪽 바닥 중심 (입구는 잔디 바닥까지 뚫려 있다)
+YAWN_SHEET = os.path.join(ASSETS, "yawn_sheet.png")  # 하품 동작 시트 (9프레임, 가로로 나란히)
+YAWN_CELL = 64
 
 
 def lerp(a, b, t):
@@ -283,16 +285,48 @@ def first_person(t, cave):
     return Image.composite(crop, Image.new("RGB", (W, H), (0, 0, 0)), mask)
 
 
+def load_yawn_frames():
+    """하품 시트를 9프레임으로 나눠 64×80 칸에 맞춘다 (모든 프레임에 같은 축척)."""
+    sheet = Image.open(YAWN_SHEET).convert("RGBA")
+    cells = [sheet.crop((i * YAWN_CELL, 0, (i + 1) * YAWN_CELL, sheet.height))
+             for i in range(sheet.width // YAWN_CELL)]
+    boxes = [c.getbbox() for c in cells if c.getbbox()]
+    x0 = min(b[0] for b in boxes)
+    y0 = min(b[1] for b in boxes)
+    x1 = max(b[2] for b in boxes)
+    y1 = max(b[3] for b in boxes)
+    k = min(64 / (x1 - x0), 80 / (y1 - y0))
+    frames = []
+    for c in cells:
+        part = c.crop((x0, y0, x1, y1))
+        part = part.resize((max(1, round(part.width * k)), max(1, round(part.height * k))),
+                           Image.NEAREST)
+        canvas = Image.new("RGBA", (64, 80), (0, 0, 0, 0))
+        canvas.alpha_composite(part, ((64 - part.width) // 2, 80 - part.height))
+        frames.append(canvas)
+    return frames
+
+
+def yawn_index(t):
+    """하품(7.0~9.2초)과 꼬르륵(10.2~13.2초)에 시트 프레임 번호를 고른다. 아니면 None."""
+    if 7.0 <= t < 9.2:
+        return min(8, int((t - 7.0) / 2.2 * 9))
+    if 10.2 <= t < 13.2:
+        return int(((t - 10.2) % 2.2) / 2.2 * 9)
+    return None
+
+
 def third_person(t, outside, cache):
     frame = outside.copy().convert("RGB")
     x, y, scale = ARCH[0], ARCH[1] - 6, 2.0
     yawn = stretch = arms = 0.0
     inside_bright = 0.45
     walking = t >= 15.0
-    if 6.8 <= t < 9.4:
+    sheet_i = yawn_index(t)
+    if 6.8 <= t < 9.4 and sheet_i is None:
         arms = math.sin(math.pi * min(1.0, (t - 6.8) / 2.4))
         stretch = arms
-    if 7.0 <= t < 9.2:
+    if 7.0 <= t < 9.2 and sheet_i is None:
         yawn = math.sin(math.pi * (t - 7.0) / 2.2)
     dress = smooth((t - 13.6) / 1.0)
     if walking:
@@ -304,11 +338,15 @@ def third_person(t, outside, cache):
     wobble = 2.0 * math.sin(t * 40) if 13.6 <= t < 14.6 else 0.0
     step_frame = int(t / 0.4) % 2
     key = (round(yawn, 2), round(stretch, 2), round(dress, 2), round(scale, 2), walking,
-           step_frame if walking else 0)
+           step_frame if walking else 0, sheet_i)
     sprite = cache.get(key)
     if sprite is None:
         if walking:
             sprite = load_pico("pico_down_%d.png" % step_frame, scale)
+        elif sheet_i is not None:
+            if "yawn" not in cache:
+                cache["yawn"] = load_yawn_frames()
+            sprite = cache["yawn"][sheet_i].resize((int(64 * scale), int(80 * scale)), Image.NEAREST)
         else:
             if "ape" not in cache:
                 cache["ape"] = ape_image("pico_down_0.png")
