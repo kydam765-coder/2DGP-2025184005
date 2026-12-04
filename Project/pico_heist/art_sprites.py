@@ -263,17 +263,18 @@ def tree(kind="round"):
     p.poly([(70, 100), (78, 100), (80, 172), (66, 172)], "#5E452E")
     p.pline([(74, 110), (72, 160)], "#3A2A1C", 1.4)
     if kind == "round":
+        dy = 26
         blobs = [(52, 62, 46), (98, 58, 44), (75, 30, 50), (30, 46, 34), (120, 44, 32)]
         for (cx, cy, r) in blobs:
-            p.ell((cx - r, cy - r, cx + r, cy + r), "#3F6A46")
+            p.ell((cx - r, cy + dy - r, cx + r, cy + dy + r), "#3F6A46")
         for (cx, cy, r) in [(60, 44, 36), (96, 46, 32), (76, 26, 36)]:
-            p.ell((cx - r, cy - r, cx + r, cy + r), "#4C7C50")
+            p.ell((cx - r, cy + dy - r, cx + r, cy + dy + r), "#4C7C50")
         for (cx, cy, r) in [(58, 36, 24), (88, 34, 22)]:
-            p.ell((cx - r, cy - r, cx + r, cy + r), "#5D8F59")
+            p.ell((cx - r, cy + dy - r, cx + r, cy + dy + r), "#5D8F59")
         for (cx, cy) in [(48, 30), (72, 22), (94, 32), (62, 52), (104, 52)]:
-            p.ell((cx - 7, cy - 6, cx + 7, cy + 8), "#6FA066")
+            p.ell((cx - 7, cy + dy - 6, cx + 7, cy + dy + 8), "#6FA066")
     else:  # pine
-        for (cy, half) in [(92, 62), (66, 50), (42, 36), (20, 22)]:
+        for (cy, half) in [(102, 62), (76, 50), (52, 38), (38, 26)]:
             p.poly([(75, cy - 34), (75 - half, cy), (75 + half, cy)], "#2F5A40")
             p.poly([(75, cy - 34), (75 - half * 0.55, cy), (75, cy - 4)], "#3A6A49")
         p.poly([(75, 96), (75 - 52, 118), (75 + 52, 118)], "#2A5138")
