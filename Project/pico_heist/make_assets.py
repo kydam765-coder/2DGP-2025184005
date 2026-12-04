@@ -1935,8 +1935,8 @@ def write_bgm():
     mix_laugh_into_bgm3()
 
 
-def mix_laugh_into_bgm3(every=6.0, gain=0.6):
-    """3번 맵 BGM 한 바퀴를 처음(0초)부터 6초 간격(웃음 길이와 같아 쉬지 않고 이어진다)으로 웃음 효과음을 섞는다.
+def mix_laugh_into_bgm3(every=4.0, gain=0.6):
+    """3번 맵 BGM 한 바퀴를 처음(0초)부터 4초 간격으로 웃음 효과음을 섞는다.
 
     웃음 효과음은 '웃음소리 효과음 1탄.mp3'의 1분 38초~1분 41초 구간을 잘라 만든 sfx_laugh.wav이다.
     """
