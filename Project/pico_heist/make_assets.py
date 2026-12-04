@@ -731,19 +731,6 @@ def help_text(title, lines):
     return im
 
 
-def help_pico():
-    im = Image.new("RGBA", (560, 340), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    text(d, (0, 20), "피코", 34, AMBER + (255,))
-    lines = ["갈색 털, 호박색 비니, 초록 재킷을 입은 유인원입니다.",
-             "말은 잘 못해서 '으어어..' 하고 웅얼거립니다.",
-             "배가 고파서 캠핑장 음식을 훔치러 왔습니다.",
-             "수풀에 숨어 캠퍼들의 눈을 피하는 데 능합니다."]
-    for i, s in enumerate(lines):
-        text(d, (0, 98 + i * 50), s, 20, (240, 234, 222, 255))
-    return im
-
-
 def settings_title():
     im = Image.new("RGBA", (200, 60), (0, 0, 0, 0))
     text(ImageDraw.Draw(im), (100, 30), "설정", 40, AMBER + (255,), anchor="mm")
@@ -754,6 +741,41 @@ def settings_label(s, on):
     im = Image.new("RGBA", (220, 60), (0, 0, 0, 0))
     col = AMBER + (255,) if on else (226, 220, 206, 255)
     text(ImageDraw.Draw(im), (10, 30), s, 30, col, anchor="lm")
+    return im
+
+
+def help_ape():
+    """게임 소개용 변장 전 유인원 — 보내 준 유인원 스프라이트의 몸만 64×80 칸에 맞춘다."""
+    im = Image.open(os.path.join(OUT, "ape_sprite.png")).convert("RGBA")
+    im = im.crop(im.getbbox())
+    canvas = Image.new("RGBA", (64, 80), (0, 0, 0, 0))
+    canvas.alpha_composite(im, ((64 - im.width) // 2, 80 - im.height))
+    return canvas
+
+
+def help_arrow():
+    im = Image.new("RGBA", (60, 40), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.polygon([(0, 14), (36, 14), (36, 2), (60, 20), (36, 38), (36, 26), (0, 26)],
+              fill=AMBER + (255,))
+    return im
+
+
+def help_profile():
+    im = Image.new("RGBA", (480, 200), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    rows = ((("종", "유인원"), ("이름", "피코")), (("특징", "뻔뻔함"), ("기술", "변장하기")))
+    for r, pair in enumerate(rows):
+        for c, (label, value) in enumerate(pair):
+            x = c * 240
+            y = 4 + r * 42
+            text(d, (x, y), label, 24, AMBER + (255,))
+            text(d, (x + 62, y), value, 24, (240, 234, 222, 255))
+    lines = ["말은 잘 못해서 '으어어..' 하고 웅얼거립니다.",
+             "배가 고파서 캠핑장 음식을 훔치러 왔습니다.",
+             "수풀에 숨어 캠퍼들의 눈을 피하는 데 능합니다."]
+    for i, s in enumerate(lines):
+        text(d, (0, 110 + i * 30), s, 19, (240, 234, 222, 255))
     return im
 
 
@@ -1543,8 +1565,10 @@ def build_all():
     save(help_panel(), "help_panel.png")
     for name, title, lines in HELP_TEXT_PAGES:
         save(help_text(title, lines), name)
-    save(help_pico(), "help_pico.png")
     save(help_footer(), "help_footer.png")
+    save(help_ape(), "help_ape.png")
+    save(help_arrow(), "help_arrow.png")
+    save(help_profile(), "help_profile.png")
     save(settings_title(), "settings_title.png")
     save(settings_label("배경음", False), "settings_bgm.png")
     save(settings_label("배경음", True), "settings_bgm_on.png")

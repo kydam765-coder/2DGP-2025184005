@@ -717,9 +717,10 @@ class Game:
             self.img(HELP_TEXT[self.help_page]).draw(W / 2 - 200, H / 2 + 10, 440, 380)
             self.img(HELP_SHOT[self.help_page]).draw(W / 2 + 230, H / 2 + 30, 380, 214)
         else:
-            pico = self.img("pico_down_0.png")
-            pico.draw(W / 2 - 280, H / 2 + 10, pico.w * 4, pico.h * 4)
-            self.img("help_pico.png").draw(W / 2 + 150, H / 2 + 10, 560, 340)
+            self.img("help_ape.png").draw(W / 2 - 200, H / 2 + 100, 160, 200)
+            self.img("help_arrow.png").draw(W / 2, H / 2 + 100, 60, 40)
+            self.img("pico_down_0.png").draw(W / 2 + 200, H / 2 + 100, 160, 200)
+            self.img("help_profile.png").draw(440, H / 2 - 100, 480, 200)
         self.img("help_footer.png").draw(W / 2, 60, 520, 44)
         if self.help_page == HELP_PAGES - 1:
             self.img("menu_start_on.png").draw(940, 180, 300, 64)
