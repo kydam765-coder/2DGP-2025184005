@@ -1953,8 +1953,8 @@ def write_bgm():
     mix_laugh_into_bgm3()
 
 
-def mix_laugh_into_bgm3(at=12.0, gain=0.6):
-    """3번 맵 BGM 한 바퀴(33초)의 12초 지점에 웃음 효과음을 섞는다.
+def mix_laugh_into_bgm3(every=6.0, gain=0.6):
+    """3번 맵 BGM 한 바퀴를 처음(0초)부터 6초 간격으로 웃음 효과음을 섞는다.
 
     웃음 효과음은 '웃음소리 효과음 1탄.mp3'의 1분 38초~1분 41초 구간을 잘라 만든 sfx_laugh.wav이다.
     """
@@ -1970,17 +1970,18 @@ def mix_laugh_into_bgm3(at=12.0, gain=0.6):
     bgm_path = os.path.join(OUT, "bgm_map3.wav")
     bgm = read(bgm_path)
     laugh = read(os.path.join(OUT, "sfx_laugh.wav"))
-    s = int(at * 22050)
-    for i, v in enumerate(laugh):
-        if s + i < len(bgm):
-            bgm[s + i] = max(-32768, min(32767, int(bgm[s + i] + v * gain)))
+    for k in range(int(len(bgm) / 22050 / every)):
+        s = int(k * every * 22050)
+        for i, v in enumerate(laugh):
+            if s + i < len(bgm):
+                bgm[s + i] = max(-32768, min(32767, int(bgm[s + i] + v * gain)))
     w = wave.open(bgm_path, "wb")
     w.setnchannels(1)
     w.setsampwidth(2)
     w.setframerate(22050)
     w.writeframes(bgm.tobytes())
     w.close()
-    print("bgm_map3 + laugh mixed at", at, "s")
+    print("bgm_map3 + laugh mixed every", every, "s")
 
 
 if __name__ == "__main__":
