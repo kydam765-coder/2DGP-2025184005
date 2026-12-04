@@ -89,6 +89,7 @@ OPENING_FPS = 24
 OPENING_FRAMES = 470
 OPENING_DUR = OPENING_FRAMES / OPENING_FPS
 OPENING_SKIP_HINT_AT = 1.0   # 이 시간부터 화면 오른쪽 아래에 E 건너뛰기 안내를 보여준다
+HELP_PAGES = 2               # 게임 소개 페이지 수 (1쪽 게임 룰, 2쪽 피코 소개)
 
 # ---- 썩은 음식
 GOOD_OUTDOOR = 2        # 1·2번 맵의 야외 정상 음식 수
@@ -528,6 +529,8 @@ class Game:
         self.opening_t = 0.0
         self.opening_ch = None
         self.opening_frame = (-1, None)
+        self.title_sel = 0            # 메인 메뉴 선택: 0 게임 소개, 1 게임 시작
+        self.help_page = 0            # 게임 소개 페이지
         if opening and os.path.exists(os.path.join("assets", "opening", "f00000.jpg")):
             self.state = "title"
 
@@ -593,11 +596,56 @@ class Game:
         self.state = "intro"
         self.timer = 2.2
 
+    def _update_menu(self, press):
+        if self.state == "title":
+            if "menu_up" in press or "menu_down" in press:
+                self.title_sel = 1 - self.title_sel
+            if "collect" in press:
+                if self.title_sel == 0:
+                    self.state = "help"
+                    self.help_page = 0
+                else:
+                    self._start_opening()
+            return
+        if "pause" in press:
+            self.state = "title"
+            return
+        if "menu_left" in press:
+            self.help_page = max(0, self.help_page - 1)
+        if "menu_right" in press or ("collect" in press and self.help_page < HELP_PAGES - 1):
+            self.help_page = min(HELP_PAGES - 1, self.help_page + 1)
+        elif "collect" in press:
+            self._start_opening()
+
     def _draw_title(self):
         self.img("title_bg.png").draw_to_origin(0, 0)
-        self.img("title_logo.png").draw(W / 2, H - 230, 760, 150)
+        bush = self.img("prop_bush.png")
+        peek = self.img("pico_peek.png")
+        by = 200
+        k = 6
+        bw, bh = bush.w * k, bush.h * k
+        peek.draw(W / 2, by + bh / 2 + peek.h * k * 0.30, peek.w * k, peek.h * k)
+        bush.draw(W / 2, by, bw, bh)
+        self.img("title_logo.png").draw(W / 2, H - 80, 760, 150)
+        help_btn = "menu_help_on.png" if self.title_sel == 0 else "menu_help.png"
+        start_btn = "menu_start_on.png" if self.title_sel == 1 else "menu_start.png"
+        self.img(help_btn).draw(W - 230, 380, 300, 64)
+        self.img(start_btn).draw(W - 230, 300, 300, 64)
         if int(self.time * 2) % 2 == 0:
-            self.img("title_prompt.png").draw(W / 2, 150, 360, 64)
+            self.img("title_prompt.png").draw(W / 2, 60, 360, 64)
+
+    def _draw_help(self):
+        self.img("title_bg.png").draw_to_origin(0, 0)
+        self.img("help_panel.png").draw(W / 2, H / 2 + 10, 900, 470)
+        if self.help_page == 0:
+            self.img("help_rules.png").draw(W / 2, H / 2 + 10, 860, 380)
+        else:
+            peek = self.img("pico_peek.png")
+            peek.draw(W / 2 - 290, H / 2 + 40, peek.w * 4, peek.h * 4)
+            self.img("help_pico.png").draw(W / 2 + 110, H / 2 + 10, 560, 340)
+        self.img("help_footer.png").draw(W / 2, 60, 520, 44)
+        if self.help_page == HELP_PAGES - 1:
+            self.img("menu_start_on.png").draw(940, 180, 300, 64)
 
     def _draw_opening(self):
         idx = min(OPENING_FRAMES - 1, int(self.opening_t * OPENING_FPS))
@@ -1372,6 +1420,10 @@ class Game:
     # ---------------------------------------------------------- update
     def update(self, dt, hold=frozenset(), press=frozenset(), typed="",
                menu_move=0):
+        if self.state in ("title", "help"):
+            self.time += dt
+            self._update_menu(press)
+            return
         if "pause" in press:
             self.paused = not self.paused
             self.pause_sel = 0
@@ -1386,10 +1438,6 @@ class Game:
         if self.toast_timer > 0:
             self.toast_timer = max(0.0, self.toast_timer - dt)
 
-        if self.state == "title":
-            if "collect" in press:
-                self._start_opening()
-            return
         if self.state == "opening":
             self.opening_t += dt
             if self.opening_t >= OPENING_DUR or "collect" in press:
@@ -1732,6 +1780,9 @@ class Game:
         clear_canvas()
         if self.state == "title":
             self._draw_title()
+            return
+        if self.state == "help":
+            self._draw_help()
             return
         if self.state == "opening":
             self._draw_opening()

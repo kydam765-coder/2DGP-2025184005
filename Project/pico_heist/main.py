@@ -33,6 +33,10 @@ LETTER_KEYS = {getattr(pico2d, "SDLK_" + ch): ch.upper()
                for ch in "abcdefghijklmnopqrstuvwxyz"}
 # 메뉴판 단계에서는 A/D·좌우 방향키로 메뉴를 고르고 E로 주문하기를 누른다.
 MENU_MOVE = {SDLK_a: -1, SDLK_LEFT: -1, SDLK_d: 1, SDLK_RIGHT: 1}
+# 메인 메뉴·게임 소개 화면: W/S로 고르고 E로 확인, A/D로 쪽을 넘긴다.
+MENU_KEYS = {SDLK_w: "menu_up", SDLK_UP: "menu_up", SDLK_s: "menu_down", SDLK_DOWN: "menu_down",
+             SDLK_a: "menu_left", SDLK_LEFT: "menu_left", SDLK_d: "menu_right", SDLK_RIGHT: "menu_right",
+             SDLK_e: "collect"}
 # collect(E)는 음식 줍기엔 press, 낚시 게이지엔 hold 로 둘 다 필요하다.
 HOLDS = {"left", "right", "up", "down", "sprint", "collect"}
 
@@ -57,6 +61,11 @@ def main():
                 if e.key == SDLK_ESCAPE:
                     press.add("pause")
                     hold.clear()
+                    continue
+                if game.state in ("title", "help") and not game.paused:
+                    act = MENU_KEYS.get(e.key)
+                    if act is not None:
+                        press.add(act)
                     continue
                 if game.paused:
                     if e.key in (SDLK_w, SDLK_UP):

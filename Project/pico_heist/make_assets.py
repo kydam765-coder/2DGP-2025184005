@@ -652,10 +652,66 @@ def queue_arrow():
 
 
 def title_bg():
-    """메인 화면 배경 — 야간 축제 그림을 어둡게 눌러 제목이 잘 보이게 한다."""
-    im = bg_festival().convert("RGBA")
-    shade = Image.new("RGBA", im.size, (6, 10, 14, 150))
+    """메인 화면 배경 — 밤 숲을 어둡게 눌러 가운데 수풀 속 피코가 잘 보이게 한다."""
+    im = bg_forest().convert("RGBA")
+    shade = Image.new("RGBA", im.size, (6, 10, 14, 170))
     return Image.alpha_composite(im, shade).convert("RGB")
+
+
+def menu_button(label, on):
+    im = Image.new("RGBA", (300, 64), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    fill = (30, 44, 36, 240) if on else (10, 18, 16, 200)
+    d.rounded_rectangle([2, 2, 297, 61], 14, fill=fill,
+                        outline=AMBER + (255,), width=3 if on else 1)
+    col = AMBER + (255,) if on else (200, 196, 184, 255)
+    text(d, (150, 32), label, 26, col, anchor="mm")
+    return im
+
+
+def help_panel():
+    im = Image.new("RGBA", (900, 470), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle([2, 2, 897, 467], 20, fill=(8, 16, 14, 225),
+                        outline=AMBER + (255,), width=2)
+    return im
+
+
+def help_rules():
+    im = Image.new("RGBA", (860, 380), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    text(d, (30, 20), "게임 룰", 34, AMBER + (255,))
+    lines = ["1. 캠핑장 음식 15개를 몰래 훔쳐 나오세요.",
+             "2. 그중 진짜 음식 3개를 모으면 성공입니다.",
+             "3. 캠퍼에게 들키면 감지 게이지가 오릅니다.",
+             "    게이지가 가득 차면 쫓기기 시작합니다.",
+             "4. 수풀에 앉으면(X) 몸을 숨길 수 있습니다.",
+             "5. 푸드트럭에서 E로 주문하세요.",
+             "    글자 입력과 접시 고르기에 성공해야 합니다.",
+             "    실패하면 감지 게이지가 오릅니다."]
+    for i, s in enumerate(lines):
+        text(d, (30, 98 + i * 34), s, 22, (240, 234, 222, 255))
+    return im
+
+
+def help_pico():
+    im = Image.new("RGBA", (560, 340), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    text(d, (0, 20), "피코", 34, AMBER + (255,))
+    lines = ["갈색 털, 호박색 비니, 초록 재킷을 입은 친구입니다.",
+             "말은 잘 못해서 '으어어..' 하고 웅얼거립니다.",
+             "배가 고파서 캠핑장 음식을 훔치러 왔습니다.",
+             "수풀에 숨어 캠퍼들의 눈을 피하는 데 능합니다."]
+    for i, s in enumerate(lines):
+        text(d, (0, 98 + i * 50), s, 20, (240, 234, 222, 255))
+    return im
+
+
+def help_footer():
+    im = Image.new("RGBA", (520, 44), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    text(d, (260, 22), "E 다음 · A 이전 · ESC 메뉴로", 20, (220, 214, 200, 255), anchor="mm")
+    return im
 
 
 def title_logo():
@@ -671,7 +727,7 @@ def title_prompt():
     d = ImageDraw.Draw(im)
     d.rounded_rectangle([2, 2, 357, 61], 14, fill=(8, 18, 16, 225),
                         outline=AMBER + (255,), width=2)
-    text(d, (180, 32), "E 키를 눌러 시작", 26, AMBER + (255,), anchor="mm")
+    text(d, (180, 32), "W / S 선택 · E 확인", 24, AMBER + (255,), anchor="mm")
     return im
 
 
@@ -1436,6 +1492,14 @@ def build_all():
     title_bg().save(os.path.join(OUT, "title_bg.png"))
     save(title_logo(), "title_logo.png")
     save(title_prompt(), "title_prompt.png")
+    save(menu_button("게임 소개", False), "menu_help.png")
+    save(menu_button("게임 소개", True), "menu_help_on.png")
+    save(menu_button("게임 시작", False), "menu_start.png")
+    save(menu_button("게임 시작", True), "menu_start_on.png")
+    save(help_panel(), "help_panel.png")
+    save(help_rules(), "help_rules.png")
+    save(help_pico(), "help_pico.png")
+    save(help_footer(), "help_footer.png")
     bg_tent().convert("RGB").save(os.path.join(OUT, "bg_tent.png"))
     bg_lake_open().convert("RGB").save(os.path.join(OUT, "bg_lake_open.png"))
 
