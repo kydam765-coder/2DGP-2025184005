@@ -207,7 +207,7 @@ def make_crowd():
     """3번 맵 축제 — 멀리서 여러 사람이 웅성이고 가끔 웃는 소리 (8초, 루프로 재생한다).
 
     목소리를 직접 합성하지 않고, 대역이 좁은 잡음을 음절 박자로 끊어 웅성거림을 만든다.
-    웃음은 짧은 숨소리 펄스 세 번으로 만든다.
+    웃음은 외부 효과음(sfx_laugh.wav)을 BGM에 섞어서 넣는다 (make_assets.mix_laugh_into_bgm3).
     """
     dur = 8.0
     n = int(dur * SR)
@@ -241,30 +241,6 @@ def make_crowd():
             syl = 0.55 + 0.45 * max(0.0, math.sin(2 * math.pi * rate * t + ph))
             a = math.sin(math.pi * x) ** 0.7 * syl * syl
             track[i] += filt.run(rnd.uniform(-1, 1)) * a * gain * 2.2
-
-    bouts = [(1.9, 290, 6, 11), (2.6, 175, 5, 12), (5.4, 320, 7, 13), (5.9, 205, 4, 14)]
-    for at, pitch0, count, seed in bouts:
-        r = random.Random(seed)
-        forms = (700 + r.uniform(-60, 60), 1200 + r.uniform(-80, 80), 2600)
-        t = at
-        for s in range(count):
-            ln = int(r.uniform(0.13, 0.17) * SR)
-            base = pitch0 * (1 - 0.04 * s) * r.uniform(0.97, 1.03)
-
-            def lpitch(p, b=base):
-                return b * (1.1 - 0.2 * p)
-
-            def lenv(p, _t):
-                return math.sin(math.pi * min(1.0, p)) ** 0.5 * (1 - 0.35 * p)
-
-            def lform(p, _t, f=forms):
-                return f
-
-            v = voice(ln, lpitch, lform, lenv, seed * 31 + s)
-            b = breath(ln, lambda p, _t: 0.35 * math.sin(math.pi * p) ** 2, lambda p, _t: 1500, 2.5, seed * 17 + s)
-            mix_into(track, v, t, 0.5)
-            mix_into(track, b, t, 0.25)
-            t += r.uniform(0.17, 0.22)
 
     fade = int(0.15 * SR)
     for i in range(fade):
