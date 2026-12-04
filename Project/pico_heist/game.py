@@ -90,6 +90,10 @@ OPENING_FRAMES = 470
 OPENING_DUR = OPENING_FRAMES / OPENING_FPS
 OPENING_SKIP_HINT_AT = 1.0   # 이 시간부터 화면 오른쪽 아래에 E 건너뛰기 안내를 보여준다
 HELP_PAGES = 2               # 게임 소개 페이지 수 (1쪽 게임 룰, 2쪽 피코 소개)
+# 메인 화면 그림(assets/title_screen.png, 1672×941)에 그려진 버튼 가운데 좌표
+TITLE_IMG = (1672, 941)
+TITLE_BTN_START = (837.5, 542.5)     # START = 게임 시작
+TITLE_BTN_HELP = (838, 643.5)        # SETTINGS 자리 = 게임 소개 (QUIT은 아직 쓰지 않는다)
 
 # ---- 썩은 음식
 GOOD_OUTDOOR = 2        # 1·2번 맵의 야외 정상 음식 수
@@ -618,21 +622,17 @@ class Game:
             self._start_opening()
 
     def _draw_title(self):
-        self.img("title_bg.png").draw_to_origin(0, 0)
-        bush = self.img("prop_bush.png")
-        peek = self.img("pico_peek.png")
-        k = 5
-        bw, bh = bush.w * k, bush.h * k
-        bx, by = 190, 150
-        peek.draw(bx, by + bh / 2 + peek.h * k * 0.30, peek.w * k, peek.h * k)
-        bush.draw(bx, by, bw, bh)
-        self.img("title_logo.png").draw(W / 2, H - 190, 760, 360)
-        start_btn = "menu_start_on.png" if self.title_sel == 0 else "menu_start.png"
-        help_btn = "menu_help_on.png" if self.title_sel == 1 else "menu_help.png"
-        self.img(start_btn).draw(W / 2, 270, 330, 76)
-        self.img(help_btn).draw(W / 2, 178, 330, 76)
+        self.img("title_screen.png").draw(W / 2, H / 2, W, H)
+        sx, sy = W / TITLE_IMG[0], H / TITLE_IMG[1]
+        start_x, start_y = TITLE_BTN_START[0] * sx, H - TITLE_BTN_START[1] * sy
+        help_x, help_y = TITLE_BTN_HELP[0] * sx, H - TITLE_BTN_HELP[1] * sy
+        if self.title_sel == 0:
+            self.img("title_frame_start.png").draw(start_x, start_y, 272, 74)
+        else:
+            self.img("title_dim_start.png").draw(start_x, start_y, 264, 65)
+            self.img("title_frame_help.png").draw(help_x, help_y, 252, 62)
         if int(self.time * 2) % 2 == 0:
-            self.img("title_prompt.png").draw(W / 2, 60, 360, 64)
+            self.img("title_prompt.png").draw(W / 2, 40, 360, 64)
 
     def _draw_help(self):
         self.img("title_bg.png").draw_to_origin(0, 0)

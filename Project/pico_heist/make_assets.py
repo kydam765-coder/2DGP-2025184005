@@ -658,15 +658,19 @@ def title_bg():
     return Image.alpha_composite(im, shade).convert("RGB")
 
 
-def title_logo():
-    """메인 로고 — 노란 둥근 글씨 PICO와 나무 간판 위 제목."""
-    im = Image.new("RGBA", (760, 360), (0, 0, 0, 0))
+def title_frame(w, h):
+    """메인 화면 그림의 버튼 위에 얹는 선택 테두리."""
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    text(d, (380, 150), "PICO", 200, (246, 190, 70, 255), anchor="mm",
-         stroke=14, stroke_fill=(44, 30, 20, 255))
-    d.rounded_rectangle([110, 262, 650, 336], 26, fill=(176, 128, 72, 255),
-                        outline=(44, 30, 20, 255), width=7)
-    text(d, (380, 299), "피코의 캠핑장 습격", 40, (44, 28, 16, 255), anchor="mm")
+    d.rounded_rectangle([2, 2, w - 3, h - 3], 16, outline=(255, 214, 110, 255), width=4)
+    return im
+
+
+def title_dim(w, h):
+    """선택되지 않은 버튼을 살짝 눌러 주는 어두운 막."""
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle([0, 0, w - 1, h - 1], 16, fill=(20, 16, 18, 120))
     return im
 
 
@@ -1499,7 +1503,9 @@ def build_all():
     bg_lake().convert("RGB").save(os.path.join(OUT, "bg_lake.png"))
     bg_festival().convert("RGB").save(os.path.join(OUT, "bg_festival.png"))
     title_bg().save(os.path.join(OUT, "title_bg.png"))
-    save(title_logo(), "title_logo.png")
+    save(title_frame(272, 74), "title_frame_start.png")
+    save(title_frame(252, 62), "title_frame_help.png")
+    save(title_dim(264, 65), "title_dim_start.png")
     save(title_prompt(), "title_prompt.png")
     save(menu_button("게임 소개", False), "menu_help.png")
     save(menu_button("게임 소개", True), "menu_help_on.png")
