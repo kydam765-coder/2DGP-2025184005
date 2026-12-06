@@ -91,7 +91,7 @@ OPENING_FRAMES = 470
 OPENING_DUR = OPENING_FRAMES / OPENING_FPS
 OPENING_SKIP_HINT_AT = 1.0   # 이 시간부터 화면 오른쪽 아래에 E 건너뛰기 안내를 보여준다
 ENDING_FPS = 24              # 엔딩 영상 (make_ending.py 가 assets/ending 에 만든다)
-ENDING_FRAMES = 384
+ENDING_FRAMES = 432
 ENDING_DUR = ENDING_FRAMES / ENDING_FPS
 HELP_TEXT = ("help_text_goal.png", "help_text_detect.png", "help_text_map1.png",
              "help_text_map2.png", "help_text_map3.png")         # 게임 소개 글 (쪽마다)
