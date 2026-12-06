@@ -90,6 +90,9 @@ OPENING_FPS = 24
 OPENING_FRAMES = 470
 OPENING_DUR = OPENING_FRAMES / OPENING_FPS
 OPENING_SKIP_HINT_AT = 1.0   # 이 시간부터 화면 오른쪽 아래에 E 건너뛰기 안내를 보여준다
+ENDING_FPS = 24              # 엔딩 영상 (make_ending.py 가 assets/ending 에 만든다)
+ENDING_FRAMES = 384
+ENDING_DUR = ENDING_FRAMES / ENDING_FPS
 HELP_TEXT = ("help_text_goal.png", "help_text_detect.png", "help_text_map1.png",
              "help_text_map2.png", "help_text_map3.png")         # 게임 소개 글 (쪽마다)
 HELP_SHOT = ("help_shot_map1.png", "help_shot_gauge.png", "help_shot_map1.png",
@@ -543,6 +546,10 @@ class Game:
         self.opening_t = 0.0
         self.opening_ch = None
         self.opening_frame = (-1, None)
+        self.ending_t = 0.0
+        self.ending_ch = None
+        self.ending_frame = (-1, None)
+        self.ending_wav = None
         self.title_sel = 0            # 메인 메뉴 선택: 0 게임 시작, 1 게임 소개
         self.help_page = 0            # 게임 소개 페이지
         if opening and os.path.exists(os.path.join("assets", "opening", "f00000.jpg")):
@@ -1529,6 +1536,11 @@ class Game:
             if self.opening_t >= OPENING_DUR or "collect" in press:
                 self._end_opening()
             return
+        if self.state == "ending":
+            self.ending_t += dt
+            if self.ending_t >= ENDING_DUR or "collect" in press:
+                self._end_ending()
+            return
         if self.state == "intro":
             self.timer -= dt
             if self.timer <= 0:
@@ -1732,13 +1744,42 @@ class Game:
         self.toast_timer = 1.1
 
     def use_exit(self):
-        """출구 게이트에서 E — 피코가 직접 걸어온 뒤에만 다음 맵/완료로 간다."""
+        """출구 게이트에서 E — 피코가 직접 걸어온 뒤에만 다음 맵/엔딩으로 간다."""
         if not self.exit_open or not self.prompt_exit:
             return
         if self.map_index >= len(MAPS) - 1:
-            self.state = "win"
+            self._start_ending()
         else:
             self.goto_next_map()
+
+    def _start_ending(self):
+        """마지막 맵을 끝내면 엔딩 영상(불꽃놀이, 동굴로 걸어 들어가는 피코)을 보여준다."""
+        self._halt_audio()
+        self.state = "ending"
+        self.ending_t = 0.0
+        self.ending_frame = (-1, None)
+        try:
+            w = load_wav(os.path.join("assets", "ending", "ending_audio.wav"))
+            w.set_volume(int(90 * self.master_volume()))
+            self.ending_ch = Mix_PlayChannel(-1, w.wav, 0)
+            self.ending_wav = w
+        except Exception:
+            self.ending_ch = None
+
+    def _end_ending(self):
+        if self.ending_ch is not None:
+            Mix_HaltChannel(self.ending_ch)
+            self.ending_ch = None
+        self.ending_frame = (-1, None)
+        self.state = "win"
+
+    def _draw_ending(self):
+        idx = min(ENDING_FRAMES - 1, int(self.ending_t * ENDING_FPS))
+        if self.ending_frame[0] != idx:
+            self.ending_frame = (idx, load_image(os.path.join("assets", "ending", "f%05d.jpg" % idx)))
+        self.ending_frame[1].draw(W / 2, H / 2, W, H)
+        if self.ending_t >= OPENING_SKIP_HINT_AT:
+            self.img("hud_opening_skip.png").draw_to_origin(W - 244, 24)
 
     # ---------------------------------------------------------- 발소리 / 감지
     def update_noise(self, dt):
@@ -1875,6 +1916,9 @@ class Game:
             return
         if self.state == "opening":
             self._draw_opening()
+            return
+        if self.state == "ending":
+            self._draw_ending()
             return
         if self.order_active:
             self.draw_order_view()
