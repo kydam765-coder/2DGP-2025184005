@@ -888,6 +888,12 @@ class Game:
         taken = self.collected | self.rotten_found
         return sum(1 for j in range(lo, hi) if j not in taken)
 
+    def normal_remaining(self):
+        """현재 맵에 남은 정상 음식 개수 — 썩은 음식은 세지 않는다."""
+        lo, hi = FOOD_BASES[self.map_index], FOOD_BASES[self.map_index + 1]
+        taken = self.collected | self.rotten_found
+        return sum(1 for j in range(lo, hi) if j not in taken and j not in self.rotten)
+
     def _rustle(self):
         w = self.sfx.get("sfx_rustle")
         if w is not None:
@@ -2242,9 +2248,9 @@ class Game:
                 # 맵의 마지막 칸 = 진짜 음식 (별 표시)
                 self.img("hud_real_mark.png").draw_to_origin(x + 28, H - 55)
 
-        # 15칸 왼쪽 위에 남은 음식 / 진짜 음식 카운터
-        remain = max(0, min(len(FOOD_ORDER), self.remaining_food()))
-        self.img("hud_remain_%d.png" % remain).draw_to_origin(222, 600)
+        # 왼쪽 위에 남은 정상 음식 / 진짜 음식 카운터
+        normal = max(0, min(15, self.normal_remaining()))
+        self.img("hud_normal_%d.png" % normal).draw_to_origin(222, 600)
         real = max(0, min(len(REAL_INDICES), self.real_eaten()))
         self.img("hud_real_%d.png" % real).draw_to_origin(400, 600)
 

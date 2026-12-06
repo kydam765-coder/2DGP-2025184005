@@ -1604,7 +1604,7 @@ def build_all():
     save(hidden_badge(), "hud_hidden.png")
     save(sit_badge(), "hud_sit.png")
     for n in range(16):
-        save(counter_plate("남은 음식:", f"{n}개"), f"hud_remain_{n}.png")
+        save(counter_plate("정상 음식:", f"{n}개"), f"hud_normal_{n}.png")
     for n in range(4):
         save(counter_plate("진짜 음식:", f"{n}/3", (122, 190, 118)),
              f"hud_real_{n}.png")
