@@ -826,6 +826,7 @@ class Game:
         if d.get("truck"):
             k, fx, fy = d["truck"]["food"]
             self.foods.append(Food(k, fx, fy, FOOD_BASE[i] + len(d["foods"])))
+        self._mark_taken()
         self.campers = [Camper(c) for c in d["campers"]]
         self.player = Player(*d["player"])
         self.door = d.get("tent_door")   # 푸드트럭은 문이 아니라 카운터 주문이다
@@ -2248,11 +2249,11 @@ class Game:
                 # 맵의 마지막 칸 = 진짜 음식 (별 표시)
                 self.img("hud_real_mark.png").draw_to_origin(x + 28, H - 55)
 
-        # 왼쪽 위에 남은 정상 음식 / 진짜 음식 카운터
+        # 왼쪽 위: 남은 음식 / 정상 음식 (두 값은 같은 음식 목록에서 센다)
+        remain = max(0, min(15, self.remaining_food()))
+        self.img("hud_remain_%d.png" % remain).draw_to_origin(222, 600)
         normal = max(0, min(15, self.normal_remaining()))
-        self.img("hud_normal_%d.png" % normal).draw_to_origin(222, 600)
-        real = max(0, min(len(REAL_INDICES), self.real_eaten()))
-        self.img("hud_real_%d.png" % real).draw_to_origin(400, 600)
+        self.img("hud_normal_%d.png" % normal).draw_to_origin(400, 600)
 
         # 감지 게이지 / 낚시 타이밍 / 푸드트럭 주문 패널
         self.draw_fishing_hud()
