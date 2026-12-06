@@ -30,6 +30,7 @@ PALETTE = [(255, 214, 96), (255, 124, 112), (120, 200, 255), (170, 255, 170),
            (232, 160, 255), (255, 250, 230)]
 BURSTS = [3.0, 3.8, 4.7, 5.6, 6.5, 7.4, 8.3, 9.2, 10.1, 11.0]
 TILT_START, TILT_END = 1.5, 4.5     # 고개를 들어 시선이 하늘로 올라가는 시간
+PICO_X = 460                       # 피코는 화면 가운데가 아니라 왼쪽 앞에 서 있다
 WALK_START = 13.0                  # 숲 장면으로 바뀐 뒤 동굴 쪽으로 걷기 시작
 SKY_FADE_END = 13.0
 LAUNCH = 0.7
@@ -75,20 +76,18 @@ def make_sky():
     return im
 
 
-def make_festival_sides():
-    """3번 맵 장면 — 가운데는 지우고 양옆(푸드트럭, 사람들)만 남긴 레이어."""
+def make_festival_layer():
+    """3번 맵 장면 — 피코 뒤에 펼쳐진 축제 (푸드트럭, 사람들). 윗부분만 부드럽게 사라진다."""
     fest = Image.open(os.path.join(ASSETS, "bg_festival.png")).convert("RGBA")
-    mask = Image.new("L", (W, H), 0)
-    md = ImageDraw.Draw(mask)
+    side = Image.new("L", (W, H), 0)
+    sd = ImageDraw.Draw(side)
     for x in range(W):
-        a = int(255 * clamp((abs(x - W / 2) - 320) / 100.0))
-        md.line([(x, 0), (x, H)], fill=a)
+        sd.line([(x, 0), (x, H)], fill=int(255 * clamp((abs(x - W / 2) - 320) / 100.0)))
     top = Image.new("L", (W, H), 0)
     td = ImageDraw.Draw(top)
     for y in range(H):
-        td.line([(0, y), (W, y)], fill=int(255 * clamp(y / 260.0)))
-    mask = ImageChops.multiply(mask, top)
-    fest.putalpha(ImageChops.multiply(fest.getchannel("A"), mask))
+        td.line([(0, y), (W, y)], fill=int(255 * clamp(y / 300.0)))
+    fest.putalpha(ImageChops.multiply(fest.getchannel("A"), ImageChops.multiply(side, top)))
     return fest
 
 
@@ -147,6 +146,24 @@ def paste_sprite(frame, sprite, cx, feet_y, scale):
     frame.alpha_composite(im, (int(cx - w / 2), int(feet_y - h)))
 
 
+def paste_pico_back(frame, sprite, cx, feet_y, scale, lift):
+    """뒷모습 피코 — 머리(위쪽 40px)만 따로 들어 올려서 고개 드는 동작을 만든다. lift: 0~1."""
+    head = sprite.crop((0, 0, sprite.width, 40))
+    body = sprite.crop((0, 40, sprite.width, sprite.height))
+    w = int(sprite.width * scale)
+    hh = int(40 * scale)
+    bh = int(body.height * scale)
+    bx = int(cx - w / 2)
+    body_top = int(feet_y - bh)
+    head_top = int(body_top - hh - lift * 12 * scale)
+    gap = body_top - (head_top + hh)
+    if gap > 0:
+        neck = sprite.crop((0, 36, sprite.width, 40)).resize((w, int(gap) + 1), Image.NEAREST)
+        frame.alpha_composite(neck, (bx, head_top + hh))
+    frame.alpha_composite(body.resize((w, bh), Image.NEAREST), (bx, body_top))
+    frame.alpha_composite(head.resize((w, hh), Image.NEAREST), (bx, head_top))
+
+
 def render_frame(t, sky, festival, forest, stars, bursts, particles, back, walk):
     if t < SKY_FADE_END:
         frame = sky.copy().convert("RGBA")
@@ -158,11 +175,13 @@ def render_frame(t, sky, festival, forest, stars, bursts, particles, back, walk)
         frame.alpha_composite(layer)
         if t < TILT_END:
             p = smooth((t - TILT_START) / (TILT_END - TILT_START))
-            # 시선이 위로 올라가면 축제 장면은 아래로 내려가고, 피코도 같이 내려간다.
+            # 시선이 위로 올라가면 축제 장면은 아래로 내려가고, 피코는 고개를 든다.
             fy = int(p * 760)
             if p < 1.0:
                 frame.alpha_composite(festival, (0, fy))
-                paste_sprite(frame, back, W / 2, H - 60 + p * 420, 3.5)
+            if p < 0.75:
+                lift = smooth((t - 1.0) / 2.5)
+                paste_pico_back(frame, back, PICO_X, H - 60, 3.5, lift)
         rgb = frame.convert("RGB")
     else:
         a = smooth((t - SKY_FADE_END) / 1.0)
@@ -226,7 +245,7 @@ def make_audio(path, bursts):
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
     sky = make_sky()
-    festival = make_festival_sides()
+    festival = make_festival_layer()
     forest = Image.blend(make_outside().convert("RGB"), Image.new("RGB", (W, H), (12, 18, 46)), 0.55)
     rnd = random.Random(5)
     stars = [(rnd.uniform(0, W), rnd.uniform(0, 330), rnd.uniform(0, 6.28)) for _ in range(90)]
