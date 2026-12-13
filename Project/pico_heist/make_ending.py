@@ -4,11 +4,12 @@
     python make_ending.py
 
 구성 (18초):
-    1) 어두운 3번 맵(푸드트럭·사람들)을 배경으로 피코가 옆모습으로 서 있다. 피코에게 줌인.
-    2) 피코가 고개를 들면 시선을 따라 화면이 위로 올라가고, 축제 장면은 아래로 빠진다.
+    1) 어두운 밤 축제(푸드트럭·사람들 실루엣, 전구 줄)를 배경으로 피코가 뒷모습으로 서 있다. 피코에게 줌인.
+    2) 피코가 하늘을 올려다보면 시선을 따라 화면이 위로 올라가고, 축제 장면은 아래로 빠진다.
     3) 밤하늘에 폭죽만 5초 동안 터진다.
     4) 장면이 어두워졌다가 숲속 동굴 장면으로 바뀐다. 피코(뒷모습)가 땅을 밟고 동굴로 들어간다.
 
+배경 축제 장면은 이 파일에서 직접 그린다(외부 그림 사용 안 함).
 프레임(960x540 JPEG)과 소리(WAV)를 assets/ending 에 만든다.
 """
 import math
@@ -17,7 +18,7 @@ import random
 import struct
 import wave
 
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw
 
 from make_opening import ASSETS, W, H, make_outside
 
@@ -27,7 +28,7 @@ SR = 22050
 OUT_DIR = os.path.join(ASSETS, "ending")
 
 # --- 타임라인 (초)
-ZOOM_START, ZOOM_END = 0.8, 3.0      # 피코에게 줌인 (옆모습 크게)
+ZOOM_START, ZOOM_END = 0.8, 3.0      # 피코에게 줌인
 TILT_START, TILT_END = 3.0, 4.8      # 시선을 따라 하늘로 (축제 장면이 아래로 빠진다)
 BURST_START = 4.8                    # 이후 폭죽만 보인다 (약 5초)
 CUT_START, CUT_END = 10.0, 10.8      # 어둠으로 넘어가는 장면 전환
@@ -44,6 +45,7 @@ CAVE_X = 640
 
 TILT_DY = 720                        # 틸트로 축제 장면이 화면 밖으로 빠지는 거리(px)
 SKY_PARALLAX = 0.4                   # 달·별은 하늘에 있어 더 느리게 움직인다
+PICO_X = W * 0.40
 
 PALETTE = [(255, 214, 96), (255, 124, 112), (120, 200, 255), (170, 255, 170),
            (232, 160, 255), (255, 250, 230)]
@@ -113,10 +115,45 @@ def make_night_sky():
     return im
 
 
-def make_dark_festival():
-    """3번 맵 장면을 밤 톤으로 어둡게 눌러서 배경으로 쓴다."""
-    img = Image.open(os.path.join(ASSETS, "bg_festival.png")).convert("RGB")
-    return Image.blend(img, Image.new("RGB", (W, H), (10, 14, 36)), 0.62)
+def make_festival_scene():
+    """어두운 밤 축제 장면을 직접 그린다: 전구 줄, 양옆 푸드트럭, 사람들 실루엣, 가운데는 비움."""
+    im = make_night_sky()
+    d = ImageDraw.Draw(im)
+    rnd = random.Random(9)
+
+    # 위쪽 깃발 줄 + 전구
+    for k, (y0, amp) in enumerate([(120, 30), (200, 18)]):
+        pts = [(x, y0 + amp * math.sin(x / 150.0 + k)) for x in range(0, W + 1, 8)]
+        d.line(pts, fill=(60, 56, 64), width=2)
+        for i, (x, y) in enumerate(pts[::4]):
+            c = PALETTE[(i + k) % len(PALETTE)]
+            dim = tuple(int(v * 0.5) for v in c)
+            d.polygon([(x - 12, y), (x + 12, y), (x, y + 22)], fill=dim)
+    for x in range(20, W, 70):
+        y = 150 + 10 * math.sin(x / 90.0)
+        d.ellipse([x - 6, y - 6, x + 6, y + 6], fill=(170, 130, 60))
+
+    # 양옆 푸드트럭 (왼쪽·오른쪽)
+    trucks = [(-20, 300, (52, 50, 66), (200, 150, 70)), (980, 1300, (48, 64, 66), (190, 140, 80))]
+    for x0, x1, body, lamp in trucks:
+        d.rectangle([x0, 330, x1, 600], fill=body)
+        d.rectangle([x0, 330, x1, 350], fill=(84, 60, 58))
+        d.rectangle([x0 + 40, 390, x1 - 40, 480], fill=lamp)
+        for k in range(5):
+            xs = x0 + 40 + k * (x1 - x0 - 80) / 5
+            d.rectangle([xs, 390, xs + 12, 480], fill=(70, 56, 40))
+        d.rectangle([x0 + 40, 490, x1 - 40, 500], fill=(40, 36, 44))
+        for wx in (x0 + 90, x1 - 90):
+            d.ellipse([wx - 26, 570, wx + 26, 622], fill=(18, 18, 24))
+    # 사람들 실루엣 (양옆에만)
+    for x in [330, 375, 420, 880, 930, 975]:
+        h = rnd.uniform(120, 150)
+        top = 640 - h
+        d.ellipse([x - 16, top, x + 16, top + 32], fill=(20, 22, 32))
+        d.rounded_rectangle([x - 22, top + 34, x + 22, 640], 12, fill=(24, 26, 38))
+    # 바닥 (축제 장면 아래쪽)
+    d.rectangle([0, 600, W, H], fill=(22, 26, 32))
+    return im
 
 
 def make_forest():
@@ -216,12 +253,11 @@ def draw_ground(d, top):
     d.rectangle([0, top, W, top + 3], fill=GROUND_EDGE)
 
 
-def pico_side(scale, lift, blink=False):
-    """옆모습 피코(오른쪽 방향). lift(0~1) 만큼 고개를 뒤로 젖혀 하늘을 본다."""
-    im = Image.new("RGBA", (int(72 * scale), int(88 * scale)), (0, 0, 0, 0))
+def pico_back(scale):
+    """뒷모습 피코 — 게임의 피코 색과 비율을 따라 도형으로 그린다. 발 밑창이 캔버스 맨 아래(y=80)에 닿는다."""
+    im = Image.new("RGBA", (int(64 * scale), int(80 * scale)), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     s = scale
-    lift = clamp(lift)
 
     def R(box, rad, fill):
         d.rounded_rectangle([c * s for c in box], rad * s, fill=fill)
@@ -229,39 +265,31 @@ def pico_side(scale, lift, blink=False):
     def E(box, fill):
         d.ellipse([c * s for c in box], fill=fill)
 
-    R((26, 60, 34, 78), 3, FUR)
-    R((38, 60, 46, 76), 3, FUR)
-    R((22, 74, 36, 84), 3.5, SHOE)
-    R((36, 72, 50, 82), 3.5, SHOE)
-    R((18, 34, 52, 64), 12, JACKET)
-    R((22, 38, 48, 60), 9, JACKET_L)
-    R((10, 36, 24, 60), 6, JACKET_D)
-    R((13, 42, 21, 54), 3, JACKET)
-    R((15, 46, 19, 50), 1.5, BUCKLE)
-    E((40, 44, 54, 58), JACKET)
-    E((42, 52, 52, 62), FUR)
-
-    hx = 44
-    hy = 28 - 5 * lift
-    snout_up = 9 * lift
-    R((hx - 12, hy + 6, hx + 4, 40), 5, FUR)
-    E((hx - 15, hy - 12, hx + 13, hy + 15), FUR)
-    E((hx + 4, hy - snout_up - 3, hx + 20, hy + 9 - snout_up), FUR_L)
-    E((hx + 15, hy - snout_up + 1, hx + 20, hy - snout_up + 5), FUR_D)
-    ey = hy - 4 - snout_up * 0.6
-    if blink:
-        R((hx + 6, ey + 1, hx + 10, ey + 2), 0.5, (30, 22, 18))
-    else:
-        E((hx + 6, ey, hx + 10, ey + 3), (30, 22, 18))
-    E((hx - 10, hy - 15, hx, hy - 5), FUR)
-    E((hx - 7, hy - 13, hx - 2, hy - 8), FUR_D)
-    d.pieslice([(hx - 15) * s, (hy - 17 - snout_up * 0.5) * s, (hx + 13) * s, (hy + 13) * s],
-               120, 340, fill=HAT)
-    R((hx - 14, hy - 6 - snout_up * 0.4, hx + 8, hy - 1 - snout_up * 0.4), 2.5, HAT_D)
-    px_, py_ = hx - 11, hy - 16 - snout_up * 0.5
-    E((px_, py_, px_ + 9, py_ + 9), (250, 246, 236))
-
-    return im.filter(ImageFilter.SMOOTH)
+    R((24, 62, 32, 76), 3, FUR)
+    R((36, 62, 44, 76), 3, FUR)
+    R((21, 73, 33, 80), 3.5, SHOE)
+    R((35, 73, 47, 80), 3.5, SHOE)
+    R((17, 38, 47, 66), 11, JACKET)
+    R((21, 42, 43, 64), 9, JACKET_L)
+    d.line([(32 * s, 42 * s), (32 * s, 64 * s)], fill=JACKET_D, width=max(1, int(1.6 * s)))
+    E((10, 42, 24, 57), JACKET)
+    E((40, 42, 54, 57), JACKET)
+    E((11, 51, 21, 59), FUR)
+    E((43, 51, 53, 59), FUR)
+    R((22, 44, 42, 62), 5, JACKET_D)
+    R((25, 48, 39, 58), 3.5, JACKET)
+    R((29, 52, 35, 57), 2, BUCKLE)
+    E((9, 20, 25, 38), FUR)
+    E((39, 20, 55, 38), FUR)
+    E((12, 24, 21, 33), FUR_D)
+    E((43, 24, 52, 33), FUR_D)
+    E((14, 10, 50, 46), FUR)
+    E((20, 30, 44, 44), FUR_L)
+    d.pieslice([14 * s, 4 * s, 50 * s, 40 * s], 180, 360, fill=HAT)
+    R((13, 22, 51, 30), 3.2, HAT_D)
+    E((28, 2, 38, 12), (250, 246, 236))
+    E((30, 4, 34, 8), (214, 208, 190))
+    return im
 
 
 def paste(frame, im, cx, feet_y, alpha=1.0):
@@ -271,13 +299,10 @@ def paste(frame, im, cx, feet_y, alpha=1.0):
     frame.alpha_composite(im, (int(cx - im.width / 2), int(feet_y - im.height)))
 
 
-def render_stand(t, sky, stars, festival, bursts, parts, glits):
-    """축제 장면(어둡게) → 줌인 → 고개 들기 → 시선 따라 틸트 → 폭죽만."""
+def render_stand(t, sky, stars, festival, bursts, parts, glits, back):
+    """축제 장면(어둡게) → 줌인 → 시선 따라 틸트 → 폭죽만."""
     zf = 0.0 if t <= ZOOM_START else ease((t - ZOOM_START) / (ZOOM_END - ZOOM_START))
-    if t <= TILT_START:
-        tk = 0.0
-    else:
-        tk = ease((t - TILT_START) / (TILT_END - TILT_START))
+    tk = 0.0 if t <= TILT_START else ease((t - TILT_START) / (TILT_END - TILT_START))
     dy = TILT_DY * tk
     zf1 = 1 + 0.07 * zf
 
@@ -295,13 +320,8 @@ def render_stand(t, sky, stars, festival, bursts, parts, glits):
 
     alpha = 1.0 - ease((dy - 360) / 200.0)
     if alpha > 0.01:
-        zoom = 2.6 + 2.0 * zf
-        lift = ease((t - 1.2) / 3.0)
-        blink = ((t + 1.1) % 2.9) < 0.13
-        sprite = pico_side(zoom, lift, blink)
-        # 스프라이트의 신발 아래쪽 여백(4px·배율)을 빼서 신발 밑창이 땅 윗선에 닿게 한다
-        feet_y = ground_top + 4 * zoom
-        paste(frame, sprite, W * 0.40, feet_y, alpha)
+        scale = 2.6 + 2.0 * zf
+        paste(frame, back(scale), PICO_X, ground_top, alpha)
 
     fw = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     if t >= BURST_START:
@@ -382,7 +402,7 @@ def make_audio(path, bursts):
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
     sky = make_night_sky()
-    festival = make_dark_festival()
+    festival = make_festival_scene()
     forest = make_forest()
     rnd = random.Random(5)
     stars = [(rnd.uniform(0, W), rnd.uniform(-40, 660), rnd.uniform(0, 6.28))
@@ -398,9 +418,9 @@ def main():
     for i in range(total):
         t = i / FPS
         if t < CUT_START:
-            frame = render_stand(t, sky, stars, festival, bursts, parts, glits)
+            frame = render_stand(t, sky, stars, festival, bursts, parts, glits, pico_back)
         elif t < CUT_END:
-            stand = render_stand(t, sky, stars, festival, bursts, parts, glits)
+            stand = render_stand(t, sky, stars, festival, bursts, parts, glits, pico_back)
             frame = Image.blend(stand, black, ease((t - CUT_START) / (CUT_END - CUT_START)))
         else:
             frame = render_forest(t, forest, back_frames, back_bbox)
