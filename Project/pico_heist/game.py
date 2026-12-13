@@ -1790,6 +1790,9 @@ class Game:
         if "collect" in press:
             if self.win_sel == 0:
                 self.reset()
+                self._halt_audio()
+                self.state = "title"
+                self.title_sel = 0
             else:
                 self.quit_requested = True
 
