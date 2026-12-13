@@ -974,6 +974,22 @@ def overlay_end(kind="caught"):
     return im
 
 
+def overlay_win():
+    """엔딩 영상이 끝난 뒤의 게임 성공 화면 — 패널과 제목만 그린다. 버튼은 게임에서 선택 상태에 맞춰 그린다."""
+    im = Image.new("RGBA", (W, H), (6, 10, 8, 170))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle([300, 160, 980, 560], 22, fill=(13, 24, 18, 236),
+                        outline=AMBER + (230,), width=3)
+    d.rectangle([300, 160, 980, 168], fill=AMBER + (255,))
+    text(d, (640, 220), "게임 성공!", 66, CREAM + (255,), anchor="ma")
+    text(d, (640, 310), "진짜 음식 3개, 세 캠핑장을 모두 털고 숲속 동굴로 사라졌다",
+         19, (206, 218, 204, 255), anchor="ma", bold=False)
+    d.line([420, 352, 860, 352], fill=(255, 255, 255, 34), width=2)
+    text(d, (640, 528), "PICO'S CAMP HEIST", 11, (120, 138, 126, 200),
+         bold=True, letterspace=2.8, anchor="ma")
+    return im
+
+
 def dark_vignette():
     im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     mask = Image.new("L", (W, H), 0)
@@ -1710,7 +1726,11 @@ def build_all():
         save(intro(i, nm, tm, ims, tips[i]), f"intro_{i}.png")
 
     save(overlay_end("caught"), "over_caught.png")
-    save(overlay_end("clear"), "over_clear.png")
+    save(overlay_win(), "over_win.png")
+    save(pause_button("restart", "다시 실행하기", False), "win_btn_restart.png")
+    save(pause_button("restart", "다시 실행하기", True), "win_btn_restart_sel.png")
+    save(pause_button("quit", "끝내기", False), "win_btn_quit.png")
+    save(pause_button("quit", "끝내기", True), "win_btn_quit_sel.png")
     save(map_clear(), "over_mapclear.png")
     print("scenes/hud saved ->", OUT)
 

@@ -514,6 +514,7 @@ class Game:
         os.chdir(base)          # pico2d 는 상대 경로로 이미지를 읽는다
         self.paused = False
         self.pause_sel = 0           # 0 계속 실행 · 1 다시 실행 · 2 메인 화면으로 · 3 게임 종료 · 4 사운드 조절
+        self.win_sel = 0             # 게임 성공 화면: 0 다시 실행하기 · 1 끝내기
         self.quit_requested = False
         self.volume_steps = 10       # 사운드 조절 단계 (0~10)
         self.bgm_steps = 10          # 설정 화면의 배경음 단계 (0~10)
@@ -1546,7 +1547,10 @@ class Game:
             if self.timer <= 0:
                 self.state = "playing"
             return
-        if self.state in ("caught", "win"):
+        if self.state == "win":
+            self._update_win(press)
+            return
+        if self.state == "caught":
             return
         if self.state == "map_clear":
             self.timer -= dt
@@ -1685,6 +1689,11 @@ class Game:
                             and self.boat_mode is None and not self.in_tent
                             and in_rect(self.player.x, self.player.y, ex["rect"]))
 
+        # 마지막 맵은 음식을 모으고 길을 걸어 출구에 닿으면 바로 엔딩 영상이 나온다
+        if self.prompt_exit and self.map_index >= len(MAPS) - 1:
+            self._start_ending()
+            return
+
         # 텐트 안에서 쫓기면 문으로 도망칠 수 있다
         if self.in_tent and self.chaser is not None and self.prompt_door:
             self.exit_tent()
@@ -1772,6 +1781,23 @@ class Game:
             self.ending_ch = None
         self.ending_frame = (-1, None)
         self.state = "win"
+        self.win_sel = 0
+
+    def _update_win(self, press):
+        """게임 성공 화면: W/S로 고르고 E(Enter·Space)로 실행."""
+        if "menu_up" in press or "menu_down" in press:
+            self.win_sel = 1 - self.win_sel
+        if "collect" in press:
+            if self.win_sel == 0:
+                self.reset()
+            else:
+                self.quit_requested = True
+
+    def _draw_win(self):
+        self.img("over_win.png").draw_to_origin(0, 0)
+        for i, (key, y) in enumerate((("restart", 330), ("quit", 250))):
+            suffix = "_sel" if i == self.win_sel else ""
+            self.img("win_btn_%s%s.png" % (key, suffix)).draw(W / 2, y, 340, 60)
 
     def _draw_ending(self):
         idx = min(ENDING_FRAMES - 1, int(self.ending_t * ENDING_FPS))
@@ -2394,7 +2420,7 @@ class Game:
         elif self.state == "caught":
             self.img("over_caught.png").draw_to_origin(0, 0)
         elif self.state == "win":
-            self.img("over_clear.png").draw_to_origin(0, 0)
+            self._draw_win()
 
     # ---------------------------------------------------------- helpers
     @property
