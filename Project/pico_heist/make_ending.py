@@ -140,31 +140,80 @@ def draw_fireworks(layer, t, bursts, particles):
             d.ellipse([px - rad, py - rad, px + rad, py + rad], fill=(r, g, bl, a))
 
 
-def paste_sprite(frame, sprite, cx, feet_y, scale):
+def paste_sprite(frame, sprite, cx, feet_y, scale=1.0):
     w, h = int(sprite.width * scale), int(sprite.height * scale)
     im = sprite.resize((w, h), Image.NEAREST)
     frame.alpha_composite(im, (int(cx - w / 2), int(feet_y - h)))
 
 
-def paste_pico_back(frame, sprite, cx, feet_y, scale, lift):
-    """뒷모습 피코 — 머리(위쪽 40px)만 따로 들어 올려서 고개 드는 동작을 만든다. lift: 0~1."""
-    head = sprite.crop((0, 0, sprite.width, 40))
-    body = sprite.crop((0, 40, sprite.width, sprite.height))
-    w = int(sprite.width * scale)
-    hh = int(40 * scale)
-    bh = int(body.height * scale)
-    bx = int(cx - w / 2)
-    body_top = int(feet_y - bh)
-    head_top = int(body_top - hh - lift * 12 * scale)
-    gap = body_top - (head_top + hh)
-    if gap > 0:
-        neck = sprite.crop((0, 36, sprite.width, 40)).resize((w, int(gap) + 1), Image.NEAREST)
-        frame.alpha_composite(neck, (bx, head_top + hh))
-    frame.alpha_composite(body.resize((w, bh), Image.NEAREST), (bx, body_top))
-    frame.alpha_composite(head.resize((w, hh), Image.NEAREST), (bx, head_top))
+FUR = (110, 78, 56)
+FUR_D = (87, 60, 43)
+FUR_L = (138, 100, 72)
+JACKET = (47, 93, 70)
+JACKET_L = (62, 114, 86)
+JACKET_D = (35, 70, 54)
+HAT = (233, 166, 63)
+HAT_D = (185, 124, 34)
+SHOE = (35, 48, 40)
+BUCKLE = (214, 150, 60)
 
 
-def render_frame(t, sky, festival, forest, stars, bursts, particles, back, walk):
+def pico_back(scale, lift):
+    """피코 뒷모습을 도형으로 그린다. lift(0~1) 만큼 고개를 뒤로 젖혀 하늘을 본다.
+
+    게임 스프라이트(pico_up) 색과 proportions 를 그대로 쓴다.
+    """
+    im = Image.new("RGBA", (int(64 * scale), int(80 * scale)), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    s = scale
+
+    def R(box, rad, fill, outline=None, width=0):
+        d.rounded_rectangle([c * s for c in box], rad * s, fill=fill, outline=outline,
+                            width=width * s if width else 0)
+
+    def E(box, fill, outline=None, width=0):
+        d.ellipse([c * s for c in box], fill=fill, outline=outline, width=width * s if width else 0)
+
+    lift = clamp(lift)
+    head_dy = -6 * lift            # 고개를 들면 머리가 살짝 올라간다
+    tilt = 3.5 * lift              # 모자 앞부분이 뒤로 젖혀지는 정도
+
+    # ---- 다리·발
+    R((24, 62, 32, 76), 3, FUR)
+    R((36, 62, 44, 76), 3, FUR)
+    R((21, 73, 33, 80), 3.5, SHOE)
+    R((35, 73, 47, 80), 3.5, SHOE)
+    # ---- 몸통 (재킷)
+    R((17, 38, 47, 66), 11, JACKET)
+    R((21, 42, 43, 64), 9, JACKET_L)
+    d.line([(32 * s, 42 * s), (32 * s, 64 * s)], fill=JACKET_D, width=int(1.6 * s))
+    # ---- 팔·손
+    E((10, 42, 24, 57), JACKET)
+    E((40, 42, 54, 57), JACKET)
+    E((11, 51, 21, 59), FUR)
+    E((43, 51, 53, 59), FUR)
+    # ---- 배낭
+    R((22, 44, 42, 62), 5, JACKET_D)
+    R((25, 48, 39, 58), 3.5, JACKET)
+    R((29, 52, 35, 57), 2, BUCKLE)
+
+    # ---- 머리 (귀 → 얼굴 → 모자 순으로 그린다)
+    hy = head_dy
+    E((9, 20 + hy, 25, 38 + hy), FUR)
+    E((39, 20 + hy, 55, 38 + hy), FUR)
+    E((12, 24 + hy, 21, 33 + hy), FUR_D)
+    E((43, 24 + hy, 52, 33 + hy), FUR_D)
+    E((14, 10 + hy, 50, 46 + hy), FUR)
+    E((20, 30 + hy + tilt, 44, 44 + hy + tilt), FUR_L)   # 뒷목이 드러난다
+    # ---- 비니 (고개를 들수록 정수리가 더 보인다)
+    d.pieslice([14 * s, (4 + hy - tilt) * s, 50 * s, (40 + hy) * s], 180, 360, fill=HAT)
+    R((13, 22 + hy - tilt, 51, 30 + hy - tilt), 3.2, HAT_D)
+    E((28, 2 + hy - tilt * 1.6, 38, 12 + hy - tilt * 1.6), (250, 246, 236))   # 방울
+    E((30, 4 + hy - tilt * 1.6, 34, 8 + hy - tilt * 1.6), (214, 208, 190))
+    return im
+
+
+def render_frame(t, sky, festival, forest, stars, bursts, particles, walk):
     if t < SKY_FADE_END:
         frame = sky.copy().convert("RGBA")
         d = ImageDraw.Draw(frame)
@@ -175,13 +224,13 @@ def render_frame(t, sky, festival, forest, stars, bursts, particles, back, walk)
         frame.alpha_composite(layer)
         if t < TILT_END:
             p = smooth((t - TILT_START) / (TILT_END - TILT_START))
-            # 시선이 위로 올라가면 축제 장면은 아래로 내려가고, 피코는 고개를 든다.
+            # 시선이 위로 올라가면 축제 장면은 아래로 내려간다.
             fy = int(p * 760)
             if p < 1.0:
                 frame.alpha_composite(festival, (0, fy))
-            if p < 0.75:
-                lift = smooth((t - 1.0) / 2.5)
-                paste_pico_back(frame, back, PICO_X, H - 60, 3.5, lift)
+            if p < 0.85:
+                lift = smooth((t - 1.0) / 2.6)
+                paste_sprite(frame, pico_back(3.5, lift), PICO_X, H - 58)
         rgb = frame.convert("RGB")
     else:
         a = smooth((t - SKY_FADE_END) / 1.0)
@@ -190,8 +239,8 @@ def render_frame(t, sky, festival, forest, stars, bursts, particles, back, walk)
             k = smooth((t - WALK_START) / 4.0)
             cx = lerp(330, CAVE[0], k)
             feet = lerp(H - 90, CAVE[1] + 40, k)
-            scale = lerp(3.0, 1.7, k)
-            paste_sprite(forest_frame, walk[int(t / 0.1) % len(walk)], cx, feet, scale)
+            sc = lerp(3.0, 1.7, k)
+            paste_sprite(forest_frame, walk[int(t / 0.1) % len(walk)], cx, feet, sc)
         rgb = forest_frame.convert("RGB")
         if a < 1.0:
             sky_frame = sky.copy().convert("RGBA")
@@ -251,12 +300,11 @@ def main():
     stars = [(rnd.uniform(0, W), rnd.uniform(0, 330), rnd.uniform(0, 6.28)) for _ in range(90)]
     bursts = make_burst_list()
     particles = make_particles(bursts)
-    back = Image.open(os.path.join(ASSETS, "pico_up_0.png")).convert("RGBA")
     walk = load_sheet_frames(WALK_SHEET)
     total = int(DUR * FPS)
     for i in range(total):
         t = i / FPS
-        frame = render_frame(t, sky, festival, forest, stars, bursts, particles, back, walk)
+        frame = render_frame(t, sky, festival, forest, stars, bursts, particles, walk)
         frame.resize((960, 540), Image.LANCZOS).save(os.path.join(OUT_DIR, "f%05d.jpg" % i),
                                                      quality=85)
     make_audio(os.path.join(OUT_DIR, "ending_audio.wav"), bursts)
