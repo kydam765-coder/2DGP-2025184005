@@ -63,6 +63,12 @@ HAT = (233, 166, 63)
 HAT_D = (185, 124, 34)
 SHOE = (33, 46, 38)
 BUCKLE = (214, 150, 60)
+LAUGH_END = CUT_END                  # 웃음소리는 폭죽이 끝나는 장면 전환까지 (작은 소리로 반복)
+LAUGH_GAIN = 0.16
+WHISTLE_START, WHISTLE_END = 11.2, 16.0   # 동굴 장면의 신나는 휘파람
+WHISTLE_GAIN = 0.12
+FOOT_STEP = 0.36                     # 발걸음 간격(초)
+FOOT_GAIN = 0.22
 GROUND_C = (23, 43, 35)
 GROUND_EDGE = (44, 74, 58)
 
@@ -371,6 +377,74 @@ def render_forest(t, forest, back_frames, back_bbox):
     return rgb
 
 
+def load_sfx(path):
+    """16bit WAV 를 -1~1 실수 목록으로 읽는다(모노, SR 로 근사 리샘플)."""
+    w = wave.open(path, "rb")
+    ch, sr, raw = w.getnchannels(), w.getframerate(), w.readframes(w.getnframes())
+    w.close()
+    vals = struct.unpack("<%dh" % (len(raw) // 2), raw)
+    if ch == 2:
+        vals = [(vals[i] + vals[i + 1]) / 2 for i in range(0, len(vals), 2)]
+    n_out = int(len(vals) * SR / sr)
+    return [vals[min(len(vals) - 1, int(i * sr / SR))] / 32768.0 for i in range(n_out)]
+
+
+def add_laugh(track, n):
+    """사람들 웃음(3초 클립)을 끊기지 않게 반복한다. 폭죽이 끝날 무렵 페이드아웃."""
+    clip = load_sfx(os.path.join(ASSETS, "sfx_laugh.wav"))
+    edge = int(0.05 * SR)
+    end = int(LAUGH_END * SR)
+    pos = 0
+    while pos < end:
+        for i, v in enumerate(clip):
+            idx = pos + i
+            if idx >= end or idx >= n:
+                break
+            e = min(1.0, i / edge, (len(clip) - i) / edge)
+            f = clamp((LAUGH_END - idx / SR) / 0.8)
+            track[idx] += v * e * f * LAUGH_GAIN
+        pos += len(clip)
+
+
+def add_whistle(track, n):
+    """신나는 휘파람 선율. 비브라토를 넣은 사인파를 짧은 음으로 이어 붙인다."""
+    notes = [659, 784, 988, 1175, 988, 784, 1319, 1175]
+    dur = 0.24
+    t0 = WHISTLE_START
+    phase = 0.0
+    for k in range(int((WHISTLE_END - WHISTLE_START) / dur)):
+        f0 = notes[k % len(notes)]
+        start = int((t0 + k * dur) * SR)
+        for i in range(int(dur * SR)):
+            idx = start + i
+            if idx >= n:
+                return
+            tt = i / SR
+            vib = 1.0 + 0.012 * math.sin(2 * math.pi * 6.0 * tt)
+            phase += 2 * math.pi * f0 * vib / SR
+            env = min(1.0, tt / 0.03) * min(1.0, (dur - tt) / 0.05)
+            f = clamp((WHISTLE_END - idx / SR) / 0.6)
+            track[idx] += math.sin(phase) * env * f * WHISTLE_GAIN
+
+
+def add_footsteps(track, n):
+    """피코의 발걸음 — 짧게 깎인 노이즈 + 낮은 쿵 소리를 걸음 간격마다 찍는다."""
+    rnd = random.Random(12)
+    t = WALK_START + 0.2
+    while t < STEP_IN + 0.4:
+        start = int(t * SR)
+        lp = 0.0
+        for i in range(int(0.11 * SR)):
+            idx = start + i
+            if idx >= n:
+                break
+            tt = i / SR
+            lp += 0.22 * (rnd.uniform(-1, 1) - lp)
+            thump = math.sin(2 * math.pi * 90 * tt) * math.exp(-tt / 0.03)
+            track[idx] += (lp * 0.7 + thump * 0.6) * math.exp(-tt / 0.035) * FOOT_GAIN
+        t += FOOT_STEP
+
+
 def make_audio(path, bursts):
     n = int(DUR * SR)
     track = [0.0] * n
@@ -395,7 +469,11 @@ def make_audio(path, bursts):
             if at < n:
                 track[at] += rnd.uniform(-0.22, 0.22)
     peak = max(1e-9, max(abs(v) for v in track))
-    data = b"".join(struct.pack("<h", int(max(-1.0, min(1.0, v / peak * 0.8)) * 32767)) for v in track)
+    track = [v / peak * 0.8 for v in track]
+    add_laugh(track, n)
+    add_whistle(track, n)
+    add_footsteps(track, n)
+    data = b"".join(struct.pack("<h", int(max(-1.0, min(1.0, v)) * 32767)) for v in track)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     w = wave.open(path, "wb")
     w.setnchannels(1)
