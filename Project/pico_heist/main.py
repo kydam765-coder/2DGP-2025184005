@@ -64,6 +64,8 @@ def main():
                     press.add("pause")
                     hold.clear()
                     continue
+                if game.state == "ending" and e.key == SDLK_e:
+                    continue   # 엔딩 영상은 E로 넘기지 않는다 (Enter·Space로만 건너뛴다)
                 if game.state in ("title", "help", "settings") and not game.paused:
                     act = MENU_KEYS.get(e.key)
                     if act is not None:
