@@ -4,7 +4,7 @@
     python make_ending.py
 
 구성 (18초):
-    1) 어두운 밤 축제(푸드트럭·사람들 실루엣, 전구 줄)를 배경으로 피코가 뒷모습으로 서 있다. 피코에게 줌인.
+    1) 어두운 밤 축제(푸드트럭·사람들 실루엣, 전구 줄)를 배경으로 피코가 뒷모습으로 가만히 서 있다.
     2) 피코가 하늘을 올려다보면 시선을 따라 화면이 위로 올라가고, 축제 장면은 아래로 빠진다.
     3) 밤하늘에 폭죽만 5초 동안 터진다.
     4) 장면이 어두워졌다가 숲속 동굴 장면으로 바뀐다. 피코(뒷모습)가 땅을 밟고 동굴로 들어간다.
@@ -18,7 +18,7 @@ import random
 import struct
 import wave
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 from make_opening import ASSETS, W, H, make_outside
 
@@ -28,7 +28,6 @@ SR = 22050
 OUT_DIR = os.path.join(ASSETS, "ending")
 
 # --- 타임라인 (초)
-ZOOM_START, ZOOM_END = 0.8, 3.0      # 피코에게 줌인
 TILT_START, TILT_END = 3.0, 4.8      # 시선을 따라 하늘로 (축제 장면이 아래로 빠진다)
 BURST_START = 4.8                    # 이후 폭죽만 보인다 (약 5초)
 CUT_START, CUT_END = 10.0, 10.8      # 어둠으로 넘어가는 장면 전환
@@ -151,9 +150,18 @@ def make_festival_scene():
         top = 640 - h
         d.ellipse([x - 16, top, x + 16, top + 32], fill=(20, 22, 32))
         d.rounded_rectangle([x - 22, top + 34, x + 22, 640], 12, fill=(24, 26, 38))
-    # 바닥 (축제 장면 아래쪽)
-    d.rectangle([0, 600, W, H], fill=(22, 26, 32))
-    return im
+    # 바닥 — 위에서 아래로 천천히 어두워진다
+    for y in range(600, H):
+        k = clamp((y - 600) / 120.0)
+        d.line([(0, y), (W, y)], fill=(int(lerp(34, 20, k)), int(lerp(40, 24, k)), int(lerp(54, 30, k))))
+    scene = im.filter(ImageFilter.GaussianBlur(1.6)).convert("RGBA")
+    # 위쪽은 투명하게 두어 밤하늘이 그대로 보이게 하고, 아래로 갈수록 축제가 진해진다
+    mask = Image.new("L", (W, H), 0)
+    md = ImageDraw.Draw(mask)
+    for y in range(H):
+        md.line([(0, y), (W, y)], fill=int(255 * ease((y - 90) / 230.0)))
+    scene.putalpha(mask)
+    return scene
 
 
 def make_forest():
@@ -301,27 +309,25 @@ def paste(frame, im, cx, feet_y, alpha=1.0):
 
 def render_stand(t, sky, stars, festival, bursts, parts, glits, back):
     """축제 장면(어둡게) → 줌인 → 시선 따라 틸트 → 폭죽만."""
-    zf = 0.0 if t <= ZOOM_START else ease((t - ZOOM_START) / (ZOOM_END - ZOOM_START))
     tk = 0.0 if t <= TILT_START else ease((t - TILT_START) / (TILT_END - TILT_START))
     dy = TILT_DY * tk
-    zf1 = 1 + 0.07 * zf
+    zf1 = 1.0
 
     frame = sky.copy().convert("RGBA")
     d = ImageDraw.Draw(frame)
     draw_stars(d, t, stars, dy * SKY_PARALLAX, zf1)
-    draw_moon(d, dy * SKY_PARALLAX, zf1)
 
     fest = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     fest.paste(festival, (0, int(dy)))
     frame.alpha_composite(fest)
+    draw_moon(ImageDraw.Draw(frame), dy * SKY_PARALLAX, zf1)
 
     ground_top = STAND_GROUND + dy
     draw_ground(ImageDraw.Draw(frame), ground_top)
 
     alpha = 1.0 - ease((dy - 360) / 200.0)
     if alpha > 0.01:
-        scale = 2.6 + 2.0 * zf
-        paste(frame, back(scale), PICO_X, ground_top, alpha)
+        paste(frame, back(2.6), PICO_X, ground_top, alpha)
 
     fw = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     if t >= BURST_START:
